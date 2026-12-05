@@ -1418,6 +1418,8 @@ extension LibraryViewController {
         contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
         point: CGPoint
     ) -> UIContextMenuConfiguration? {
+        // manyu: long-press context menu disabled on the library page
+        return nil
         guard let indexPath = indexPaths.first else { return nil }
 
         let manga = mangaInfo(at: indexPath)
