@@ -351,33 +351,6 @@ struct MangaDetailsHeaderView: View {
                 .buttonStyle(MangaActionButtonStyle(selected: isTracking))
             }
 
-            if let url = manga.url {
-                Button {
-                    guard url.scheme == "http" || url.scheme == "https" else { return }
-                    path.present(SFSafariViewController(url: url))
-                } label: {
-                    Image(systemName: "safari")
-                }
-                .buttonStyle(MangaActionButtonStyle())
-                .transition(.opacity)
-                .simultaneousGesture(
-                    LongPressGesture()
-                        .onEnded { finished in
-                            if finished {
-                                UIPasteboard.general.string = url.absoluteString
-                                longHeldSafari = true
-                            }
-                        }
-                )
-                .alert(
-                    NSLocalizedString("LINK_COPIED"),
-                    isPresented: $longHeldSafari
-                ) {
-                    Button(NSLocalizedString("OK"), role: .cancel) {}
-                } message: {
-                    Text(NSLocalizedString("LINK_COPIED_TEXT"))
-                }
-            }
         }
     }
 
