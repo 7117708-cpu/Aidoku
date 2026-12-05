@@ -438,16 +438,6 @@ extension MangaView {
                         )
                     }
                 }
-                if hasShareButton {
-                    Button {
-                        showShareSheet(chapter: chapter)
-                    } label: {
-                        Label(
-                            NSLocalizedString("SHARE"),
-                            systemImage: inControlGroup ? "square.and.arrow.up.fill" : "square.and.arrow.up"
-                        )
-                    }
-                }
             }
             if inControlGroup {
                 ControlGroup {
@@ -937,16 +927,6 @@ private struct RightNavbarButton: View, Equatable {
     var body: some View {
         if editMode == .inactive {
             Menu {
-                if let url {
-                    Section {
-                        Button {
-                            showShareSheet(url)
-                        } label: {
-                            Label(NSLocalizedString("SHARE"), systemImage: "square.and.arrow.up")
-                        }
-                    }
-                }
-
                 Section {
                     Menu(NSLocalizedString("MARK_ALL")) {
                         Button {
