@@ -926,83 +926,9 @@ private struct RightNavbarButton: View, Equatable {
 
     var body: some View {
         if editMode == .inactive {
-            Menu {
-                Section {
-                    Menu(NSLocalizedString("MARK_ALL")) {
-                        Button {
-                            markAllRead()
-                        } label: {
-                            Label(NSLocalizedString("READ"), systemImage: "checkmark.circle")
-                        }
-                        Button {
-                            markAllUnread()
-                        } label: {
-                            Label(NSLocalizedString("UNREAD"), systemImage: "minus.circle")
-                        }
-                    }
-                    if canDownload {
-                        Menu {
-                            Button(NSLocalizedString("NEXT_UNREAD")) {
-                                downloadUnread(1)
-                            }
-                            ForEach([5, 10], id: \.self) { limit in
-                                Button(String(format: NSLocalizedString("NEXT_%i_UNREAD"), limit)) {
-                                    downloadUnread(limit)
-                                }
-                            }
-                            Button(NSLocalizedString("UNREAD")) {
-                                downloadUnread(nil)
-                            }
-                            Button(NSLocalizedString("ALL")) {
-                                downloadAll()
-                            }
-                        } label: {
-                            Label(NSLocalizedString("DOWNLOAD"), systemImage: "arrow.down.circle")
-                        }
-                    }
-                    Button {
-                        withAnimation {
-                            editMode = .active
-                        }
-                    } label: {
-                        Label(NSLocalizedString("SELECT_CHAPTERS"), systemImage: "checkmark.circle")
-                    }
-                    if bookmarked {
-                        if hasCategories {
-                            Button {
-                                editCategories()
-                            } label: {
-                                Label(NSLocalizedString("EDIT_CATEGORIES"), systemImage: "folder.badge.gearshape")
-                            }
-                        }
-                        Button {
-                            migrate()
-                        } label: {
-                            Label(NSLocalizedString("MIGRATE"), systemImage: "arrow.left.arrow.right")
-                        }
-                        if #available(iOS 18.0, *) { // only for system versions supporting swipe down to dismiss
-                            Button {
-                                Task {
-                                    await refresh()
-                                }
-                            } label: {
-                                Label(NSLocalizedString("REFRESH_DETAILS"), systemImage: "arrow.clockwise")
-                            }
-                        }
-                    }
-                }
-
-                if hasDownloads {
-                    Section {
-                        Button(role: .destructive) {
-                            removeDownloads()
-                        } label: {
-                            Label(
-                                NSLocalizedString("REMOVE_ALL_DOWNLOADS"),
-                                systemImage: "trash"
-                            )
-                        }
-                    }
+            Button {
+                withAnimation {
+                    editMode = .active
                 }
             } label: {
                 MoreIcon()
