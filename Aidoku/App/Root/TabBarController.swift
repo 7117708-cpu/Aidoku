@@ -80,7 +80,9 @@ class TabBarController: UITabBarController {
         let libraryViewController = NavigationController(rootViewController: LibraryViewController())
         // dedicated build: the first tab is a home tab showing the bundled
         // source's own page; its content is installed once the source loads
-        let homeViewController = NavigationController(rootViewController: UIViewController())
+        // the fallback root is the source list; it is replaced by the bundled
+        // source's own page as soon as that source has loaded
+        let homeViewController = NavigationController(rootViewController: BrowseViewController())
         homeNavigationController = homeViewController
         let searchViewController = NavigationController(rootViewController: searchController)
         searchNavigationController = searchViewController
@@ -195,10 +197,18 @@ class TabBarController: UITabBarController {
         // fill it with the bundled source's page as soon as the source loads
         configureHomeIfNeeded()
         NotificationCenter.default.publisher(for: .sourceLoaded)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.configureHomeIfNeeded()
             }
             .store(in: &cancellables)
+        // the source load posts its notification from a background thread, so
+        // also retry on the main thread a few times during launch
+        for delay in [0.5, 1.5, 3.0, 5.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.configureHomeIfNeeded()
+            }
+        }
 
         NotificationCenter.default.publisher(for: .init(AppSettings.general.incognitoMode.key))
             .sink { [weak self] _ in
