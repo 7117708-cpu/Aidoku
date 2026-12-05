@@ -274,7 +274,7 @@ struct MangaDetailsHeaderView: View {
 
     @ContentBuilder
     var labelsView: some View {
-        if manga.status != .unknown || (manga.contentRating != .unknown && manga.contentRating != .safe) || (bookmarked && source != nil) {
+        if manga.status != .unknown || (manga.contentRating != .unknown && manga.contentRating != .safe) {
             HStack(spacing: 6) {
                 if manga.status != .unknown {
                     LabelView(text: manga.status.title)
@@ -285,12 +285,6 @@ struct MangaDetailsHeaderView: View {
                         background: manga.contentRating == .suggestive
                             ? .orange.opacity(0.3)
                             : .red.opacity(0.3)
-                    )
-                }
-                if let source, bookmarked {
-                    LabelView(
-                        text: source.name,
-                        background: Color(red: 0.25, green: 0.55, blue: 1).opacity(0.3)
                     )
                 }
             }
