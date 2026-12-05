@@ -158,11 +158,6 @@ extension Settings {
                 value: .toggle(.init())
             ),
             .init(
-                key: AppSettings.library.continueReadingOnReselect.key,
-                title: NSLocalizedString("CONTINUE_READING_ON_RESELECT"),
-                value: .toggle(.init())
-            ),
-            .init(
                 key: AppSettings.library.unreadChapterBadges.key,
                 title: NSLocalizedString("UNREAD_CHAPTER_BADGES"),
                 value: .toggle(.init())
@@ -188,11 +183,6 @@ extension Settings {
                 notification: "updateLibraryLock",
                 value: .toggle(.init(authToDisable: true))
             ),
-            .init(
-                key: "History.lockHistoryTab",
-                title: NSLocalizedString("LOCK_HISTORY_TAB"),
-                value: .toggle(.init(authToDisable: true))
-            )
         ]))),
         .init(
             title: NSLocalizedString("CATEGORIES"),
