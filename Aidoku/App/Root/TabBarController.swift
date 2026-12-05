@@ -20,6 +20,9 @@ class TabBarController: UITabBarController {
     private weak var historyNavigationController: UINavigationController?
     private weak var searchNavigationController: UINavigationController?
 
+    private weak var homeNavigationController: UINavigationController?
+    private var homeConfigured = false
+
     private let searchController = SearchViewController()
 
     private lazy var libraryProgressView = CircularProgressView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
@@ -75,7 +78,10 @@ class TabBarController: UITabBarController {
         delegate = self
 
         let libraryViewController = NavigationController(rootViewController: LibraryViewController())
-        let browseViewController = NavigationController(rootViewController: BrowseViewController())
+        // dedicated build: the first tab is a home tab showing the bundled
+        // source's own page; its content is installed once the source loads
+        let homeViewController = NavigationController(rootViewController: UIViewController())
+        homeNavigationController = homeViewController
         let searchViewController = NavigationController(rootViewController: searchController)
         searchNavigationController = searchViewController
 
@@ -108,7 +114,7 @@ class TabBarController: UITabBarController {
         self.settingsPath = settingsPath
 
         libraryViewController.navigationBar.prefersLargeTitles = true
-        browseViewController.navigationBar.prefersLargeTitles = true
+        homeViewController.navigationBar.prefersLargeTitles = true
         historyViewController.navigationBar.prefersLargeTitles = true
         searchViewController.navigationBar.prefersLargeTitles = true
 
@@ -119,18 +125,18 @@ class TabBarController: UITabBarController {
             searchTab.automaticallyActivatesSearch = true
             let fixedTabs = [
                 UITab(
-                    title: NSLocalizedString("LIBRARY"),
-                    image: UIImage(systemName: "books.vertical.fill"),
-                    identifier: "0"
+                    title: "首页",
+                    image: UIImage(systemName: "house.fill"),
+                    identifier: "home"
                 ) { _ in
-                    libraryViewController
+                    homeViewController
                 },
                 UITab(
-                    title: NSLocalizedString("BROWSE"),
-                    image: UIImage(systemName: "globe"),
-                    identifier: "1"
+                    title: "书架",
+                    image: UIImage(systemName: "books.vertical.fill"),
+                    identifier: "library"
                 ) { _ in
-                    browseViewController
+                    libraryViewController
                 },
                 UITab(
                     title: NSLocalizedString("HISTORY"),
@@ -153,14 +159,14 @@ class TabBarController: UITabBarController {
             }
             tabs = fixedTabs + [searchTab]
         } else {
-            libraryViewController.tabBarItem = UITabBarItem(
-                title: NSLocalizedString("LIBRARY"),
-                image: UIImage(systemName: "books.vertical.fill"),
+            homeViewController.tabBarItem = UITabBarItem(
+                title: "首页",
+                image: UIImage(systemName: "house.fill"),
                 tag: 0
             )
-            browseViewController.tabBarItem = UITabBarItem(
-                title: NSLocalizedString("BROWSE"),
-                image: UIImage(systemName: "globe"),
+            libraryViewController.tabBarItem = UITabBarItem(
+                title: "书架",
+                image: UIImage(systemName: "books.vertical.fill"),
                 tag: 1
             )
             historyViewController.tabBarItem = UITabBarItem(
@@ -177,25 +183,46 @@ class TabBarController: UITabBarController {
                 tag: 4
             )
             viewControllers = [
+                homeViewController,
                 libraryViewController,
-                browseViewController,
                 historyViewController,
                 searchViewController,
                 settingsViewController
             ]
         }
 
-        let updateCount = AppSettings.browse.updateCount.get()
-        browseViewController.tabBarItem.badgeValue = updateCount > 0 ? String(updateCount) : nil
-
-        // dedicated build: open on the browse tab, where the bundled source lives
-        selectedIndex = 1
+        // dedicated build: the home tab is first, so the app opens on it;
+        // fill it with the bundled source's page as soon as the source loads
+        configureHomeIfNeeded()
+        NotificationCenter.default.publisher(for: .sourceLoaded)
+            .sink { [weak self] _ in
+                self?.configureHomeIfNeeded()
+            }
+            .store(in: &cancellables)
 
         NotificationCenter.default.publisher(for: .init(AppSettings.general.incognitoMode.key))
             .sink { [weak self] _ in
                 self?.updateFrame(animated: true)
             }
             .store(in: &cancellables)
+    }
+
+    /// Installs the bundled source's own page as the home tab's root. The
+    /// source is imported asynchronously on first launch, so this runs once
+    /// the source appears in the store (and no-ops afterwards).
+    private func configureHomeIfNeeded() {
+        guard
+            !homeConfigured,
+            let homeNavigationController,
+            let source = SourceManager.shared.store.source(for: BundledSourceInstaller.sourceKey)
+        else { return }
+        homeConfigured = true
+        let viewController: UIViewController = if let legacySource = source.legacySource {
+            SourceViewController(source: legacySource)
+        } else {
+            NewSourceViewController(source: source)
+        }
+        homeNavigationController.setViewControllers([viewController], animated: false)
     }
 
     func updateFrame(animated: Bool = false) {
