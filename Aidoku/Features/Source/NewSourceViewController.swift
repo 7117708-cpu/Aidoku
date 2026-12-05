@@ -291,7 +291,7 @@ class NewSourceViewController: UIViewController {
 
         // replace search bar view with listings header view
         if !onlySearch {
-            if source.hasListings {
+            if source.hasListings && source.key != BundledSourceInstaller.sourceKey {
                 listingHeaderController.view.backgroundColor = .clear
                 listingHeaderController.view.clipsToBounds = false
                 searchBar.addSubview(listingHeaderController.view)
@@ -676,12 +676,10 @@ extension NewSourceViewController {
 
         navigationItem.rightBarButtonItems = rightBarButtonItems
 
-        // dedicated build: for the bundled source, hide the menu that exposes
-        // the source's own settings and website, keeping only search
+        // dedicated build: for the bundled source, hide all navigation bar
+        // buttons (source settings/website menu and the search button)
         if source.key == BundledSourceInstaller.sourceKey {
-            navigationItem.rightBarButtonItems = rightBarButtonItems.filter {
-                $0.action == #selector(search)
-            }
+            navigationItem.rightBarButtonItems = []
         }
     }
 
