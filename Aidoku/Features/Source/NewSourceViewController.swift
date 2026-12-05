@@ -231,7 +231,8 @@ class NewSourceViewController: UIViewController {
     }
 
     func configure() {
-        title = source.name
+        // dedicated build: no navigation title on the bundled source's home page
+        title = source.key == BundledSourceInstaller.sourceKey ? nil : source.name
         view.backgroundColor = .systemBackground
 
         loadNavbarButtons()
