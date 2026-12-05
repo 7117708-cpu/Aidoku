@@ -90,15 +90,6 @@ enum Settings {
             }
         }() + [
             .init(
-                key: "Tracking",
-                title: NSLocalizedString("TRACKING"),
-                value: .page(.init(
-                    items: [],
-                    inlineTitle: true,
-                    icon: .system(name: "clock.arrow.2.circlepath", color: "orange", inset: 4)
-                ))
-            ),
-            .init(
                 title: NSLocalizedString("ICLOUD_SYNC"),
                 value: .page(.init(
                     items: [
