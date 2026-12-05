@@ -21,10 +21,11 @@ enum BundledSourceInstaller {
     /// `SourceManager.importSource` means the source afterwards behaves like
     /// any normally installed source (library, settings, and updating by
     /// importing a newer .aix all keep working).
-    static func installIfNeeded() async {
-        let missing = await SourceManager.shared.missingExternalSourceKeys(in: [sourceKey])
-        guard missing.contains(sourceKey) else { return }
+    /// UserDefaults key recording which bundled package file was last
+    /// imported, so a rebuild shipping a newer package updates the source.
+    private static let installedPackageDefaultsKey = "BundledSourceInstaller.installedPackage"
 
+    static func installIfNeeded() async {
         // File-system synchronized groups may copy the package into a
         // subdirectory of the bundle, so search recursively instead of
         // assuming a fixed location.
@@ -36,7 +37,17 @@ enum BundledSourceInstaller {
             return
         }
 
-        if await SourceManager.shared.importSource(from: url) == nil {
+        // Install when the source is missing, and re-import (update) when
+        // this build bundles a different package file than last time, e.g.
+        // zh.msxhm-v13.aix replacing zh.msxhm-v11.aix.
+        let packageName = url.lastPathComponent
+        let missing = await SourceManager.shared.missingExternalSourceKeys(in: [sourceKey])
+        let alreadyCurrent = UserDefaults.standard.string(forKey: installedPackageDefaultsKey) == packageName
+        guard missing.contains(sourceKey) || !alreadyCurrent else { return }
+
+        if await SourceManager.shared.importSource(from: url) != nil {
+            UserDefaults.standard.set(packageName, forKey: installedPackageDefaultsKey)
+        } else {
             LogManager.logger.error("Failed to install bundled source \(sourceKey)")
         }
     }
