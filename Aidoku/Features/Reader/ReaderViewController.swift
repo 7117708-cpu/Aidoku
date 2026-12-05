@@ -172,6 +172,19 @@ class ReaderViewController: BaseObservingViewController {
         }
         self.forceStartPage = startPage
         super.init()
+
+        // dedicated build: opening a manga in the reader adds it to the
+        // library automatically, unless it's already there or the user is
+        // browsing in incognito mode
+        Task {
+            guard !AppSettings.general.incognitoMode.get() else { return }
+            let inLibrary = await CoreDataManager.shared.container.performBackgroundTask { context in
+                CoreDataManager.shared.getLibraryManga(mangaId: manga.identifier, context: context) != nil
+            }
+            if !inLibrary {
+                await MangaManager.shared.addToLibrary(manga: manga)
+            }
+        }
     }
 
     deinit {
