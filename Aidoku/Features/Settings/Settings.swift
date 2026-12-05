@@ -73,43 +73,7 @@ enum Settings {
                     icon: .system(name: "book.fill", color: "green")
                 ))
             )
-        ] + {
-            if #available(iOS 18.0, *) {
-                [
-                    .init(
-                        title: NSLocalizedString("DICTIONARIES"),
-                        value: .page(.init(
-                            items: dictionarySettings,
-                            icon: .system(name: "character.book.closed.fill", color: "indigo"),
-                            info: NSLocalizedString("DICTIONARY_SETTINGS_TEXT")
-                        ))
-                    )
-                ]
-            } else {
-                []
-            }
-        }() + [
-            .init(
-                title: NSLocalizedString("ICLOUD_SYNC"),
-                value: .page(.init(
-                    items: [
-                        .init(value: .group(.init(items: [
-                            .init(
-                                key: AppSettings.general.icloudSync.key,
-                                title: String(format: NSLocalizedString("%@_EXPERIMENTAL"), NSLocalizedString("ICLOUD_SYNC")),
-                                requires: AppSettings.flags.isiCloudAvailable.key,
-                                value: .toggle(.init())
-                            )
-                        ])))
-                    ],
-                    icon: .system(name: "icloud.fill", color: "blue"),
-                    info: NSLocalizedString(
-                        AppSettings.flags.isSideloaded.get()
-                            ? "ICLOUD_SYNC_TEXT_SIDELOADED"
-                            : "ICLOUD_SYNC_TEXT_EXPERIMENTAL"
-                    )
-                ))
-            ),
+        ] + [
             .init(
                 title: NSLocalizedString("ADVANCED"),
                 value: .page(.init(
@@ -127,15 +91,6 @@ enum Settings {
                     items: [],
                     inlineTitle: true,
                     icon: .system(name: "info.circle.fill", color: "gray", inset: 6)
-                ))
-            ),
-            .init(
-                key: "Insights",
-                title: NSLocalizedString("INSIGHTS"),
-                value: .page(.init(
-                    items: [],
-                    inlineTitle: true,
-                    icon: .system(name: "chart.bar.xaxis", color: "indigo")
                 ))
             ),
             .init(
