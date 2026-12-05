@@ -675,6 +675,14 @@ extension NewSourceViewController {
         }
 
         navigationItem.rightBarButtonItems = rightBarButtonItems
+
+        // dedicated build: for the bundled source, hide the menu that exposes
+        // the source's own settings and website, keeping only search
+        if source.key == BundledSourceInstaller.sourceKey {
+            navigationItem.rightBarButtonItems = rightBarButtonItems.filter {
+                $0.action == #selector(search)
+            }
+        }
     }
 
     // find a uiscrollview in a view hierarchy
