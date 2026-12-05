@@ -171,25 +171,8 @@ class SearchViewController: UIViewController {
         searchController.hidesNavigationBarDuringPresentation = true
         searchController.searchBar.delegate = self
 
-        // add search filters to scope bar
-        searchController.searchBar.showsScopeBar = true
-        searchController.searchBar.scopeButtonTitles = [""]
-        (searchController.searchBar.value(forKey: "_scopeBar") as? UIView)?.isHidden = true
-
-        if
-            let containerView = searchController.searchBar.value(forKey: "_scopeBarContainerView") as? UIView,
-            !containerView.subviews.contains(where: { String(describing: $0.classForCoder).contains("UIHostingView") })
-        {
-            containerView.clipsToBounds = false
-            containerView.addSubview(headerHostingController.view)
-
-            NSLayoutConstraint.activate([
-                headerHostingController.view.topAnchor.constraint(equalTo: containerView.topAnchor),
-                headerHostingController.view.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
-                headerHostingController.view.leadingAnchor.constraint(equalTo: containerView.safeAreaLayoutGuide.leadingAnchor),
-                headerHostingController.view.trailingAnchor.constraint(equalTo: containerView.safeAreaLayoutGuide.trailingAnchor)
-            ])
-        }
+        // manyu: search filter header hidden (single bundled source)
+        searchController.searchBar.showsScopeBar = false
 
         addChild(mainHostingController)
         view.addSubview(mainHostingController.view)
