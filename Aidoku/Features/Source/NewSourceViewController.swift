@@ -348,7 +348,7 @@ class NewSourceViewController: UIViewController {
         if !onlySearch {
             mainHostingController.view.translatesAutoresizingMaskIntoConstraints = false
 
-            if source.hasListings {
+            if source.hasListings && source.key != BundledSourceInstaller.sourceKey {
                 let searchBar = searchController.searchBar
                 listingHeaderController.view.translatesAutoresizingMaskIntoConstraints = false
 
