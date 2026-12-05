@@ -382,6 +382,15 @@ class NewSourceViewController: UIViewController {
             // e.g. returned to search page after exiting manga page
             self.setNavigationBarOpaque(true)
         }
+
+        // dedicated build: keep the home navigation bar fully transparent
+        // for the bundled source (no frosted background band at the top)
+        if source.key == BundledSourceInstaller.sourceKey, let navigationBar = navigationController?.navigationBar {
+            let transparentAppearance = UINavigationBarAppearance()
+            transparentAppearance.configureWithTransparentBackground()
+            navigationBar.standardAppearance = transparentAppearance
+            navigationBar.scrollEdgeAppearance = transparentAppearance
+        }
     }
 }
 
