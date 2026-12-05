@@ -141,13 +141,6 @@ class TabBarController: UITabBarController {
                     libraryViewController
                 },
                 UITab(
-                    title: NSLocalizedString("HISTORY"),
-                    image: UIImage(systemName: "clock.fill"),
-                    identifier: "2"
-                ) { _ in
-                    historyViewController
-                },
-                UITab(
                     title: NSLocalizedString("SETTINGS"),
                     image: UIImage(systemName: "gear"),
                     identifier: "3"
@@ -187,7 +180,6 @@ class TabBarController: UITabBarController {
             viewControllers = [
                 homeViewController,
                 libraryViewController,
-                historyViewController,
                 searchViewController,
                 settingsViewController
             ]
