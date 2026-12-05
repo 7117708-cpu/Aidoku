@@ -779,39 +779,8 @@ extension Settings {
 
     private static let advancedSettings: [Setting] = [
         .init(
-            title: NSLocalizedString("LOGGING"),
-            value: .group(.init(items: [
-                .init(
-                    key: "Logs.logServer",
-                    title: NSLocalizedString("LOG_SERVER"),
-                    value: .text(.init(
-                        placeholder: "http://127.0.0.1",
-                        autocapitalizationType: 0,
-                        keyboardType: 3,
-                        returnKeyType: 9,
-                        autocorrectionDisabled: true,
-                    ))
-                ),
-                .init(
-                    key: "Logs.export",
-                    title: NSLocalizedString("EXPORT_LOGS"),
-                    value: .button(.init())
-                ),
-                .init(
-                    key: "Logs.display",
-                    title: NSLocalizedString("DISPLAY_LOGS"),
-                    value: .button(.init())
-                )
-            ]))
-        ),
-        .init(
             title: NSLocalizedString("ADVANCED"),
             value: .group(.init(items: [
-                .init(
-                    key: "Advanced.clearTrackedManga",
-                    title: NSLocalizedString("CLEAR_TRACKED_MANGA"),
-                    value: .button(.init())
-                ),
                 .init(
                     key: "Advanced.clearNetworkCache",
                     title: NSLocalizedString("CLEAR_NETWORK_CACHE"),
@@ -825,11 +794,6 @@ extension Settings {
                 .init(
                     key: "Advanced.clearExcludingLibrary",
                     title: NSLocalizedString("CLEAR_EXCLUDING_LIBRARY"),
-                    value: .button(.init())
-                ),
-                .init(
-                    key: "Advanced.migrateHistory",
-                    title: "Migrate Chapter History",
                     value: .button(.init())
                 ),
                 .init(
