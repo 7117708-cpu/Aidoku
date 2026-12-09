@@ -57,7 +57,7 @@ class LibraryCategorySelectionHeader: UICollectionReusableView {
         )
 
         // Move chevron to right side
-        menuButton.configuration = .plain()
+        menuButton.configuration = .glass()
         menuButton.configuration?.imagePadding = 3
         menuButton.configuration?.imagePlacement = .trailing
         menuButton.configuration?.contentInsets = .zero

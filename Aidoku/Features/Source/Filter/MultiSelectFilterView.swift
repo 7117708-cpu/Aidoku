@@ -310,22 +310,21 @@ private struct GenreButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let foregroundColor = state == .normal ? Color.primary : Color.white
-        let backgroundColor = switch state {
+        let glass: Glass = switch state {
             case .normal:
-                Color(uiColor: .secondarySystemBackground)
+                .regular
             case .enabled:
-                Color.accentColor
+                .regular.tint(.accentColor)
             case .included:
-                Color.green
+                .regular.tint(.green)
             case .excluded:
-                Color.red
+                .regular.tint(.red)
         }
         return configuration.label
             .font(.callout)
             .padding(.vertical, 5)
             .padding(.horizontal, 12)
             .foregroundStyle(foregroundColor.opacity(configuration.isPressed ? 0.7 : 1))
-            .background(backgroundColor)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .glassEffect(glass, in: .rect(cornerRadius: 8))
     }
 }

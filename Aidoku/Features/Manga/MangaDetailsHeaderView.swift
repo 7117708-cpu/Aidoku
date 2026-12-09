@@ -212,8 +212,7 @@ struct MangaDetailsHeaderView: View {
             .font(.system(size: 14, weight: .medium))
             .padding(11)
             .foregroundStyle(.white)
-            .background(Color.accentColor)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .glassEffect(.regular.tint(.accentColor), in: .rect(cornerRadius: 10, style: .continuous))
             .padding(.bottom, 20)
             .padding(.horizontal, 20)
             .allowsHitTesting(!readButtonDisabled)
@@ -487,8 +486,7 @@ private struct TagView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
             .textSelection(.enabled)
-            .background(Color(UIColor.tertiarySystemFill))
-            .clipShape(RoundedRectangle(cornerRadius: 100))
+            .glassEffect(.regular, in: .capsule)
     }
 }
 
@@ -510,8 +508,7 @@ private struct MangaActionButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.4 : 1)
             .font(.system(size: 16, weight: .semibold))
             .frame(width: 40, height: 32)
-            .background(selected ? Color.accentColor : Color(UIColor.secondarySystemFill))
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .glassEffect(selected ? .regular.tint(.accentColor) : .regular, in: .rect(cornerRadius: 6, style: .continuous))
     }
 }
 

@@ -218,7 +218,6 @@ private struct SelectButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let foregroundColor = selected ? Color.white : Color.primary
-        let backgroundColor = selected ? Color.accentColor : Color(uiColor: .secondarySystemBackground)
         return // HStack(spacing: 5) {
             configuration.label
                 .font(.callout)
@@ -230,7 +229,6 @@ private struct SelectButtonStyle: ButtonStyle {
         .padding(.vertical, 5)
         .padding(.horizontal, 12)
         .foregroundStyle(foregroundColor.opacity(configuration.isPressed ? 0.7 : 1))
-        .background(backgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .glassEffect(selected ? .regular.tint(.accentColor) : .regular, in: .rect(cornerRadius: 8))
     }
 }
