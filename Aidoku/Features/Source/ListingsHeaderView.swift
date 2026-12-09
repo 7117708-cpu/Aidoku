@@ -87,7 +87,7 @@ struct ListingsHeaderView: View {
 
                         if #available(iOS 26.0, *) {
                             label
-                                .glassEffect(active ? .regular.tint(.accentColor) : .regular)
+                                .glassEffect(.clear)
                         } else {
                             label
                                 .background(

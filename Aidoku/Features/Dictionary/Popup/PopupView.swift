@@ -393,7 +393,7 @@ struct PopupView: View {
                 GlassEffectContainer {
                     if let selectionData, let layout, !content.isEmpty {
                         popupContent(selectionData: selectionData, layout: layout)
-                            .glassEffect(.regular, in: .rect(cornerRadius: 8))
+                            .glassEffect(.clear, in: .rect(cornerRadius: 8))
                             .position(layout.position)
                     }
                 }

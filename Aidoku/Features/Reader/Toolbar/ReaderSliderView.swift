@@ -84,7 +84,7 @@ class ReaderSliderView: UIControl {
             // same aspect ratio as a UISlider knob
             grabberView = {
                 let grabberView = LiquidLensView(frame: .init(x: 0, y: 0, width: 18.5, height: 12))
-                grabberView.restingBackgroundColor = .white
+                grabberView.restingBackgroundColor = .clear
                 return grabberView as UIView
             }()
             grabberView.layer.shadowPath = UIBezierPath(roundedRect: grabberView.bounds, cornerRadius: 6).cgPath

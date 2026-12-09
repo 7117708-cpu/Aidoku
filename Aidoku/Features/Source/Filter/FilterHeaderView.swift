@@ -133,9 +133,9 @@ struct FilterHeaderView: View {
 
             if #available(iOS 26.0, *) {
                 if enabledFilters.isEmpty {
-                    label.glassEffect(.regular, in: .circle)
+                    label.glassEffect(.clear, in: .circle)
                 } else {
-                    label.glassEffect(.regular, in: .capsule)
+                    label.glassEffect(.clear, in: .capsule)
                 }
             } else {
                 label

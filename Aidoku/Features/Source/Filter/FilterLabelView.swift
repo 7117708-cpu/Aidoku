@@ -55,10 +55,7 @@ struct FilterLabelView: View {
 
         if #available(iOS 26.0, *) {
             label
-                .glassEffect(
-                    highlighted ? .regular.tint(.accentColor.opacity(highlighted && colorScheme == .light ? 0.1 : 1)) : .regular,
-                    in: .capsule
-                )
+                .glassEffect(.clear, in: .capsule)
         } else {
             label
                 .background(
