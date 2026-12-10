@@ -49,7 +49,7 @@ class LibraryViewController: OldMangaCollectionViewController {
     private lazy var addSourceButton: UIButton = {
         let button = UIButton(type: .system)
         button.setTitle(
-            NSLocalizedString("LIBRARY_ADD_FIRST_SOURCE", value: "添加你的第一个来源", comment: "Yomu-style empty library CTA"),
+            NSLocalizedString("LIBRARY_ADD_FIRST_SOURCE", value: "添加你的第一个来源", comment: "Add Your First Source"),
             for: .normal
         )
         button.setTitleColor(YomuTheme.accentUIColor, for: .normal)
@@ -665,10 +665,10 @@ extension LibraryViewController {
         // SF Symbols equivalent of the Yomu line icon; no Yomu artwork is used.
         emptyStackView.imageSystemName = "books.vertical"
         emptyStackView.title = viewModel.currentCategory == nil
-            ? NSLocalizedString("LIBRARY_EMPTY_YOMU", value: "你的书库是空的", comment: "Yomu-style empty library title")
+            ? NSLocalizedString("LIBRARY_EMPTY_YOMU", value: "你的书库是空的", comment: "Your library is empty")
             : NSLocalizedString("CATEGORY_EMPTY")
         emptyStackView.text = viewModel.actuallyEmpty
-            ? NSLocalizedString("LIBRARY_EMPTY_YOMU_TEXT", value: "浏览源以查找漫画并将其添加到书库。", comment: "Yomu-style empty library subtitle")
+            ? NSLocalizedString("LIBRARY_EMPTY_YOMU_TEXT", value: "浏览源以查找漫画并将其添加到书库。", comment: "Browse sources to find manga and add them to your library.")
             : NSLocalizedString("LIBRARY_ADJUST_FILTERS")
         addSourceButton.isHidden = !shouldShowAddSourceButton
 

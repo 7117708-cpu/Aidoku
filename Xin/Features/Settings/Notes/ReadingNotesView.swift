@@ -19,7 +19,7 @@ struct ReadingNotesView: View {
         Group {
             if store.notes.isEmpty {
                 UnavailableView(
-                    NSLocalizedString("NO_READING_NOTES", value: "暂无阅读笔记", comment: ""),
+                    NSLocalizedString("NO_READING_NOTES", value: "暂无阅读笔记", comment: "No Reading Notes"),
                     systemImage: "quote.bubble"
                 )
             } else {
@@ -60,7 +60,7 @@ struct ReadingNotesView: View {
                 .background(Color(uiColor: .systemGroupedBackground))
             }
         }
-        .navigationTitle(NSLocalizedString("READING_NOTES", value: "阅读笔记", comment: ""))
+        .navigationTitle(NSLocalizedString("READING_NOTES", value: "阅读笔记", comment: "Reading Notes"))
         .sheet(item: $noteToEdit) { note in
             NoteEditorView(
                 mangaId: note.mangaId,
@@ -71,7 +71,7 @@ struct ReadingNotesView: View {
             )
         }
         .confirmationDialogOrAlert(
-            NSLocalizedString("DELETE_THIS_NOTE", value: "删除这条笔记？", comment: ""),
+            NSLocalizedString("DELETE_THIS_NOTE", value: "删除这条笔记？", comment: "Delete this note?"),
             isPresented: $showDeleteConfirm,
             titleVisibility: .visible
         ) {

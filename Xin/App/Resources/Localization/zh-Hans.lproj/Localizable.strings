@@ -28,6 +28,9 @@
 "LIBRARY" = "书架";
 "LIBRARY_SEARCH" = "搜索书库";
 "LIBRARY_EMPTY" = "书架为空";
+"LIBRARY_EMPTY_YOMU" = "你的书库是空的";
+"LIBRARY_EMPTY_YOMU_TEXT" = "浏览源以查找漫画并将其添加到书库。";
+"LIBRARY_ADD_FIRST_SOURCE" = "添加你的第一个来源";
 "ADD_TO_LIBRARY" = "添加到书架";
 "REMOVE_FROM_LIBRARY" = "从书架删除";
 "MANGA_INFO" = "漫画详情";
@@ -124,6 +127,13 @@
 "EXPERIMENTAL" = "实验性";
 "INFINITE_VERTICAL_SCROLL" = "无限上下滚动";
 "SAVE_TO_PHOTOS" = "保存至相册";
+"BOOKMARK_THIS_PAGE" = "为此页添加书签";
+"ADD_NOTE_FOR_THIS_CHAPTER" = "为本章添加笔记";
+"NOTE_EDITOR_PLACEHOLDER" = "写下你对这一章的想法…";
+"EDIT_NOTE" = "编辑笔记";
+"NO_READING_NOTES" = "暂无阅读笔记";
+"READING_NOTES" = "阅读笔记";
+"DELETE_THIS_NOTE" = "删除这条笔记？";
 
 // History
 "HISTORY" = "历史";

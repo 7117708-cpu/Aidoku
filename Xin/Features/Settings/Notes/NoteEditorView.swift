@@ -52,7 +52,7 @@ struct NoteEditorView: View {
 
                 ZStack(alignment: .topLeading) {
                     if text.isEmpty {
-                        Text(NSLocalizedString("NOTE_EDITOR_PLACEHOLDER", value: "写下你对这一章的想法…", comment: ""))
+                        Text(NSLocalizedString("NOTE_EDITOR_PLACEHOLDER", value: "写下你对这一章的想法…", comment: "Write down your thoughts on this chapter…"))
                             .foregroundStyle(.tertiary)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 8)
@@ -65,8 +65,8 @@ struct NoteEditorView: View {
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle(
                 note == nil
-                    ? NSLocalizedString("ADD_NOTE_FOR_THIS_CHAPTER", value: "为本章添加笔记", comment: "")
-                    : NSLocalizedString("EDIT_NOTE", value: "编辑笔记", comment: "")
+                    ? NSLocalizedString("ADD_NOTE_FOR_THIS_CHAPTER", value: "为本章添加笔记", comment: "Add Note for This Chapter")
+                    : NSLocalizedString("EDIT_NOTE", value: "编辑笔记", comment: "Edit Note")
             )
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

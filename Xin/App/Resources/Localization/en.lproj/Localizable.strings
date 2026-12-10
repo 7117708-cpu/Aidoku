@@ -73,6 +73,9 @@
 "LIBRARY_SEARCH" = "Find in Library";
 "CATEGORY_SEARCH" = "Find in Category";
 "LIBRARY_EMPTY" = "Library Empty";
+"LIBRARY_EMPTY_YOMU" = "Your library is empty";
+"LIBRARY_EMPTY_YOMU_TEXT" = "Browse sources to find manga and add them to your library.";
+"LIBRARY_ADD_FIRST_SOURCE" = "Add Your First Source";
 "LIBRARY_ADD_CONTENT" = "Add content from the browse tab.";
 "LIBRARY_ADJUST_FILTERS" = "Adjust your filters to see more content.";
 "ADD_TO_LIBRARY" = "Add to Library";
@@ -401,6 +404,13 @@
 "SET_COVER_IMAGE" = "Set Cover Image";
 "UPLOAD_CUSTOM_COVER" = "Upload Custom Cover";
 "RESET_COVER" = "Reset Cover";
+"BOOKMARK_THIS_PAGE" = "Bookmark This Page";
+"ADD_NOTE_FOR_THIS_CHAPTER" = "Add Note for This Chapter";
+"NOTE_EDITOR_PLACEHOLDER" = "Write down your thoughts on this chapter…";
+"EDIT_NOTE" = "Edit Note";
+"NO_READING_NOTES" = "No Reading Notes";
+"READING_NOTES" = "Reading Notes";
+"DELETE_THIS_NOTE" = "Delete this note?";
 
 // History
 "HISTORY" = "History";

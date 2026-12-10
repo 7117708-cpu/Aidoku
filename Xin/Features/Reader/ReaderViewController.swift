@@ -139,13 +139,13 @@ class ReaderViewController: BaseObservingViewController {
     // 书签写入 BookmarksStore（书签同事并行实现），笔记打开 NoteEditorView。
     private lazy var readerMenuButton: UIBarButtonItem = {
         let saveBookmarkAction = UIAction(
-            title: NSLocalizedString("BOOKMARK_THIS_PAGE", value: "为此页添加书签", comment: ""),
+            title: NSLocalizedString("BOOKMARK_THIS_PAGE", value: "为此页添加书签", comment: "Bookmark This Page"),
             image: UIImage(systemName: "bookmark")
         ) { [weak self] _ in
             self?.saveBookmark()
         }
         let addNoteAction = UIAction(
-            title: NSLocalizedString("ADD_NOTE_FOR_THIS_CHAPTER", value: "为本章添加笔记", comment: ""),
+            title: NSLocalizedString("ADD_NOTE_FOR_THIS_CHAPTER", value: "为本章添加笔记", comment: "Add Note for This Chapter"),
             image: UIImage(systemName: "square.and.pencil")
         ) { [weak self] _ in
             self?.openNoteEditor()
