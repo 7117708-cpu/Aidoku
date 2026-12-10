@@ -1,26 +1,35 @@
 workflows:
-  aidoku-clear-glass-ipa:
-    name: Aidoku Clear Glass IPA
+
+  xin-yomu-style-ipa:
+
+    name: Xin Yomu Style IPA
+
     instance_type: mac_mini_m2
+
     max_build_duration: 60
+
     environment:
       xcode: latest
+
       vars:
-        XCODE_SCHEME: "Aidoku"
+        XCODE_SCHEME: "Xin"
+
     scripts:
       - name: Build unsigned archive
         script: |
           set -e
           xcodebuild -scheme "$XCODE_SCHEME" -configuration Release archive \
-            -archivePath "$CM_BUILD_DIR/Aidoku.xcarchive" \
+            -archivePath "$CM_BUILD_DIR/Xin.xcarchive" \
             -skipPackagePluginValidation \
             CODE_SIGN_IDENTITY= CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+
       - name: Package IPA
         script: |
           set -e
           cd "$CM_BUILD_DIR"
           mkdir Payload
-          cp -r Aidoku.xcarchive/Products/Applications/Aidoku.app Payload
-          zip -r Aidoku-clear-glass-unsigned.ipa Payload
+          cp -r Xin.xcarchive/Products/Applications/Xin.app Payload
+          zip -r Xin-yomu-style-unsigned.ipa Payload
+
     artifacts:
       - "*.ipa"
