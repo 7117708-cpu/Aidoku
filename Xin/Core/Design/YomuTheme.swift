@@ -27,10 +27,11 @@ import UIKit
 enum YomuTheme {
     // MARK: - 颜色（实测）
 
-    /// Yomu 红 accent。实测：下载按钮中心 #FD3B31、Y 标 #FF3B33、报错红字众数 #F03840，
-    /// JPEG 偏差后设计值取 #FF3B30。浅色/深色同一值。
-    static let accent = Color(red: 1.000, green: 0.231, blue: 0.188)
-    static let accentUIColor = UIColor(red: 1.000, green: 0.231, blue: 0.188, alpha: 1.000)
+    /// Yomu 红 accent。Assets.car 实测：AccentColor RGBA (1.0, 0.176, 0.333, 1.0) = #FF2D55。
+    /// v1 的 #FF3B30 是 JPEG 截图色偏 + 默认应用图标主色，不是 AccentColor；二进制里也无 #FF3B30 字面量。
+    /// v2 全局强调红一律 #FF2D55。浅色/深色同一值。
+    static let accent = Color(red: 1.000, green: 0.176, blue: 0.333)
+    static let accentUIColor = UIColor(red: 1.000, green: 0.176, blue: 0.333, alpha: 1.000)
 
     /// 深色页背景。PIL 实测多点均为 #0B0A10（与用户实测一致）。
     static let darkBackground = Color(red: 0.043, green: 0.039, blue: 0.063)
@@ -43,8 +44,8 @@ enum YomuTheme {
     /// 深色页次要文字。用户实测 #C1C0C5。
     static let darkSecondaryText = Color(red: 0.757, green: 0.753, blue: 0.773)
 
-    /// 浅色分组底。PIL 实测 (645,2400) #F2F1F6（与用户实测一致）。
-    static let lightGroupedBackground = Color(red: 0.949, green: 0.945, blue: 0.965)
+    /// 浅色分组底。Assets.car/二进制字面量 #F2F2F7（系统 grouped background）。
+    static let lightGroupedBackground = Color(red: 0.949, green: 0.949, blue: 0.969)
     /// 浅色卡片/弹窗。PIL 实测 #FFFFFF（与用户实测一致）。
     static let lightCard = Color.white
     /// 浅色主文字。PIL 实测标题核心色众数 #000000。
@@ -63,16 +64,16 @@ enum YomuTheme {
 
     // MARK: - 动态颜色（浅色 / 深色）
 
-    /// 页面分组底：浅色 #F2F1F6 / 深色 #0B0A10。
+    /// 页面分组底：浅色 #F2F2F7 / 深色 #0B0A10。
     static let groupedBackground = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(red: 0.043, green: 0.039, blue: 0.063, alpha: 1.000)
-            : UIColor(red: 0.949, green: 0.945, blue: 0.965, alpha: 1.000)
+            : UIColor(red: 0.949, green: 0.949, blue: 0.969, alpha: 1.000)
     })
     static let groupedBackgroundUIColor = UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(red: 0.043, green: 0.039, blue: 0.063, alpha: 1.000)
-            : UIColor(red: 0.949, green: 0.945, blue: 0.965, alpha: 1.000)
+            : UIColor(red: 0.949, green: 0.949, blue: 0.969, alpha: 1.000)
     }
 
     /// 卡片底：浅色 #FFFFFF / 深色 #14141C。
@@ -112,8 +113,8 @@ enum YomuTheme {
 
     /// 卡片左右边距 20pt（卡片 x 61-1230，屏宽 1290）。
     static let cardMargin: CGFloat = 20
-    /// 卡片圆角 26pt（左上弧线拟合 r ≈ 80px）。
-    static let cardCornerRadius: CGFloat = 26
+    /// 卡片圆角 24pt（feature-pages-spec.md：白色大圆角卡片 20–24pt；v1 的 26pt 是截图拟合偏大）。
+    static let cardCornerRadius: CGFloat = 24
     /// sheet 顶部圆角 28pt（顶部弧线拟合 r ≈ 80-90px）。
     static let sheetCornerRadius: CGFloat = 28
     /// 顶部胶囊按钮高 38pt（取消/添加 200x114px）。

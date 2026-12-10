@@ -7,147 +7,66 @@
 
 import AidokuRunner
 import Nuke
+import StoreKit
 import SwiftUI
 import WebKit
 
+/// Yomu 风格设置首页（v2）。
+///
+/// 结构与文案准绳：~/workspace/yomu-settings/settings-page-spec.md。
+/// 全部中文文案直接用 Yomu zh-Hans 原文，不走 Aidoku 的 NSLocalizedString key
+/// （旧 key 的译文与 Yomu 不一致，如“阅读/阅读器”“备份/备份与同步”）。
+///
+/// 搜索框：不用 .searchable——它默认 displayMode 是 .automatic，大标题下
+/// 初始收起（须下拉才出现），且在 iOS 26 上经 UIHostingController 里的
+/// NavigationStack 承载时真机不显示；改为常驻胶囊搜索框（与 Yomu 截图一致，
+/// 与浏览页的胶囊搜索框同款做法），确定能显示。
+///
+/// 行图标：黑色线性 SF Symbols（皇冠是红色实心），不要 29pt 彩色方块。
+/// 行高 50pt（图标 28pt＋上下各 11pt），分隔线起于文字左侧。
 struct SettingsView: View {
     @State private var categoriesOnly: [String] = []
     @State private var categoriesAndGroups: [String] = []
     @State private var categoriesLoaded = false
 
-    @ObservedObject private var recapManager = YearInReviewManager.shared
-    @StateObject private var recapButtonHidden = UserDefaultsBool(key: AppSettings.flags.dismissedYearInReview2026.key)
-    @State private var showRecapSheet = false
-    @State private var showRecapHiddenAlert = false
+    @StateObject private var dailyGoal = DailyGoalStore()
 
     @State private var searchText: String = ""
-    @State private var searchResult: SettingSearchResult?
+    @FocusState private var searchFocused: Bool
 
     @EnvironmentObject private var path: NavigationCoordinator
-
-    static let settings = Settings.settings
 }
 
 extension SettingsView {
     var body: some View {
         List {
             if searchText.isEmpty {
-                if recapManager.isAvailable && !recapButtonHidden.value {
-                    Group {
-                        yearInReviewButton
-                    }
-                }
-                ForEach(Self.settings.indices, id: \.self) { offset in
-                    let setting = Self.settings[offset]
-                    SettingView(setting: setting, onChange: onSettingChange)
-                        .listRowBackground(YomuTheme.cardBackground)
-                        .settingPageContent(pageContentHandler)
-                        .settingCustomContent(customContentHandler)
-                }
-            } else if let searchResult {
-                Group {
-                    ForEach(searchResult.sections, id: \.id) { section in
-                        Section {
-                            ForEach(section.paths.indices, id: \.self) { offset in
-                                let setting = section.paths[offset]
-                                if setting.paths.count == 1, let setting = setting.setting {
-                                    // if it's root level, just show itself
-                                    SettingView(setting: setting, onChange: onSettingChange)
-                                        .settingPageContent(pageContentHandler)
-                                        .settingCustomContent(customContentHandler)
-                                } else {
-                                    Button {
-                                        openSearchPage(for: setting)
-                                    } label: {
-                                        NavigationLink(destination: EmptyView()) {
-                                            VStack(alignment: .leading, spacing: 6) {
-                                                Text(setting.title.highlight(text: searchText))
-
-                                                HStack(spacing: 2) {
-                                                    ForEach(Array(zip(setting.paths.indices, setting.paths)), id: \.0.self) { index, title in
-                                                        Text(title)
-                                                            .lineLimit(1)
-                                                        if index < setting.paths.count - 1 {
-                                                            Image(systemName: "arrow.forward")
-                                                        }
-                                                    }
-                                                }
-                                                .font(.footnote)
-                                                .foregroundColor(.secondary)
-                                                .frame(maxWidth: .infinity, alignment: .leading)
-                                            }
-                                        }
-                                    }
-                                    .foregroundStyle(.primary)
-                                }
-                            }
-                        } header: {
-                            if section.icon != nil || section.header != nil {
-                                HStack {
-                                    if let icon = section.icon {
-                                        Group {
-                                            let iconSize: CGFloat = 29
-                                            switch icon {
-                                                case .system(let name, let color, let inset):
-                                                    Image(systemName: name)
-                                                        .resizable()
-                                                        .renderingMode(.template)
-                                                        .foregroundStyle(.white)
-                                                        .aspectRatio(contentMode: .fit)
-                                                        .padding(CGFloat(inset))
-                                                        .frame(width: iconSize, height: iconSize)
-                                                        .background(color.toColor())
-                                                        .clipShape(RoundedRectangle(cornerRadius: 6.5))
-                                                case .url(let string):
-                                                    SourceImageView(
-                                                        imageUrl: string,
-                                                        width: iconSize,
-                                                        height: iconSize,
-                                                        downsampleWidth: iconSize * 2
-                                                    )
-                                                    .clipShape(RoundedRectangle(cornerRadius: 6.5))
-                                            }
-                                        }
-                                        .scaleEffect(0.75)
-                                    }
-                                    if let header = section.header {
-                                        Text(header)
-                                    }
-                                    Spacer()
-                                }
-                            }
-
-                        }
-                    }
-                }
+                homeSections
+            } else {
+                searchResultsSection
             }
         }
         .listStyle(.insetGrouped)
         .scrollBackgroundHiddenPlease()
         .background(YomuTheme.groupedBackground)
+        .listSectionSpacingPlease(12)
+        .scrollDismissesKeyboardInteractively()
+        .navigationTitle("设置")
+        // iOS 26 浮动 tab bar 会盖住列表底部：留出 tab bar 高度的滚动空间，
+        // 让最后一行“关于”能完全滚到 tab bar 上方（v1 里它被 tab bar 遮住）。
+        // 旧款 tab bar 本身占 safe area，不用额外留白。
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: tabBarBottomInset)
+        }
         .overlay {
-            if let searchResult, searchResult.sections.isEmpty {
+            if !searchText.isEmpty && filteredRows.isEmpty {
                 UnavailableView.search(text: searchText)
             }
         }
-        .searchable(text: $searchText)
-        .navigationTitle(NSLocalizedString("SETTINGS"))
-        .onChange(of: searchText) { _ in
-            search()
-        }
-        .animation(.default, value: recapManager.isAvailable)
-        .fullScreenCover(isPresented: $showRecapSheet) {
-            if let snapshot = recapManager.snapshot, let summary = snapshot.summary {
-                YearInReviewView(summary: summary, timeZone: TimeZone(identifier: snapshot.timeZoneIdentifier) ?? .current)
-            }
-        }
-        .alert(NSLocalizedString("YEAR_IN_REVIEW_HIDDEN"), isPresented: $showRecapHiddenAlert) {
-            Button(NSLocalizedString("OK"), role: .cancel) {}
-        } message: {
-            Text(NSLocalizedString("YEAR_IN_REVIEW_HIDDEN_MESSAGE"))
-        }
+        .settingPageContent(pageContentHandler)
+        .settingCustomContent(customContentHandler)
         .task {
-            await recapManager.refresh()
+            await dailyGoal.refreshTodayPages()
         }
         .task {
             guard !categoriesLoaded else { return }
@@ -158,21 +77,396 @@ extension SettingsView {
                 await updateCategories()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .updateHistory)) { _ in
+            Task {
+                await dailyGoal.refreshTodayPages()
+            }
+        }
+    }
+
+    /// 只有 iOS 26 iPhone 的浮动 tab bar 需要额外底部留白。
+    /// 实测：tab bar 顶沿比 safe area 底沿高约 46pt，再留 26pt 余量。
+    private var tabBarBottomInset: CGFloat {
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom != .pad {
+            72
+        } else {
+            0
+        }
+    }
+}
+
+// MARK: - 首页结构
+extension SettingsView {
+    @ContentBuilder
+    private var homeSections: some View {
+        // MARK: 常驻搜索框
+        Section {
+            searchCapsule
+                .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
+
+        // MARK: 订阅
+        Section {
+            sectionHeaderRow("订阅")
+        }
+        Section {
+            cardRows(subscriptionRows)
+        }
+        Section {
+            footnoteRow("解锁翻译、追踪器、iCloud 同步、自动备份、隐身模式，Komga、Kavita、Jellyfin 和 OPDS 服务器等更多功能。")
+        }
+
+        // MARK: 通用
+        Section {
+            cardRows([generalRow])
+        }
+
+        // MARK: 阅读统计 / 书签 / 阅读笔记 / 生词本 / 词典 / 每日目标
+        Section {
+            cardRows(featureRows)
+        }
+
+        // MARK: 阅读器
+        Section {
+            cardRows([readerRow])
+        }
+
+        // MARK: 备份与同步 / 追踪器 / 关于
+        Section {
+            cardRows(bottomRows)
+        }
     }
 
     @ContentBuilder
-    var yearInReviewButton: some View {
-        YearInReviewOpenCell {
-            showRecapSheet = true
-        } onClose: {
-            withAnimation {
-                recapButtonHidden.value = true
+    private var searchResultsSection: some View {
+        Section {
+            ForEach(filteredRows.indices, id: \.self) { index in
+                cardRow(for: filteredRows[index], isLast: index == filteredRows.count - 1)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(YomuTheme.cardBackground)
             }
-            showRecapHiddenAlert = true
         }
-        .listRowInsets(.zero)
-        .listRowBackground(YomuTheme.cardBackground)
-        .foregroundStyle(.primary)
+    }
+
+    private var searchCapsule: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 17))
+                .foregroundStyle(Color(.systemGray))
+            TextField("搜索设置", text: $searchText)
+                .font(.system(size: 17))
+                .focused($searchFocused)
+                .submitLabel(.search)
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color(.systemGray))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 40)
+        .background(Color(.systemGray5), in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    private func sectionHeaderRow(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(YomuTheme.secondaryText)
+            .listRowInsets(EdgeInsets(top: 6, leading: 41, bottom: 0, trailing: 20))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    private func footnoteRow(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13))
+            .foregroundStyle(YomuTheme.secondaryText)
+            .listRowInsets(EdgeInsets(top: 4, leading: 41, bottom: 4, trailing: 20))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    @ContentBuilder
+    private func cardRows(_ rows: [HomeRow]) -> some View {
+        ForEach(rows.indices, id: \.self) { index in
+            cardRow(for: rows[index], isLast: index == rows.count - 1)
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(YomuTheme.cardBackground)
+        }
+    }
+
+    /// 一行。分隔线手动画在行内（起于文字左侧），不用 List 默认分隔线。
+    @ViewBuilder
+    private func cardRow(for row: HomeRow, isLast: Bool) -> some View {
+        switch row.destination {
+            case .rate:
+                Button {
+                    SKStoreReviewController.requestReview()
+                } label: {
+                    cardRowLabel(for: row, isLast: isLast)
+                }
+                .buttonStyle(.plain)
+            case .dailyGoal:
+                cardRowLabel(for: row, isLast: isLast)
+            default:
+                NavigationLink {
+                    destinationView(for: row.destination)
+                } label: {
+                    cardRowLabel(for: row, isLast: isLast)
+                }
+        }
+    }
+
+    private func cardRowLabel(for row: HomeRow, isLast: Bool) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                if let icon = row.icon {
+                    Image(systemName: icon)
+                        .font(.system(size: 22))
+                        .foregroundStyle(row.iconColor ?? YomuTheme.bodyText)
+                        .frame(width: 28, height: 28)
+                }
+                Text(row.title)
+                    .foregroundStyle(row.titleColor ?? YomuTheme.bodyText)
+                Spacer()
+                if row.destination == .dailyGoal {
+                    dailyGoalControls
+                } else if row.destination == .rate {
+                    // Button 行不会自动带 chevron，Yomu 截图里这行有 chevron，手画一个。
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color(.tertiaryLabel))
+                }
+            }
+            .padding(.vertical, 11)
+            if !isLast {
+                // 分隔线起于文字左侧：有图标时 28 图标 + 14 间距，无图标时与文字对齐。
+                Divider()
+                    .padding(.leading, row.icon == nil ? 0 : 42)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// 每日目标行的右侧：值＋灰色胶囊 - / + 步进器。
+    private var dailyGoalControls: some View {
+        HStack(spacing: 12) {
+            Text(dailyGoal.valueText)
+                .foregroundStyle(Color.secondary)
+            HStack(spacing: 0) {
+                Button {
+                    dailyGoal.decrease()
+                } label: {
+                    Image(systemName: "minus")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(dailyGoal.isOff ? Color.secondary : YomuTheme.bodyText)
+                        .frame(width: 44, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .disabled(dailyGoal.isOff)
+                Divider()
+                    .frame(width: 1, height: 20)
+                Button {
+                    dailyGoal.increase()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(YomuTheme.bodyText)
+                        .frame(width: 44, height: 32)
+                        .contentShape(Rectangle())
+                }
+            }
+            .background(Color(.systemGray5), in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func destinationView(for destination: HomeDestination) -> some View {
+        switch destination {
+            case .premium:
+                PremiumIntroView()
+            case .redeem:
+                RedeemCodeView()
+            case .rate, .dailyGoal:
+                EmptyView()
+            case .general:
+                GeneralSettingsView(onChange: onSettingChange)
+            case .stats:
+                ReadingStatsView()
+            case .bookmarks:
+                BookmarksListView()
+            case .notes:
+                ReadingNotesView()
+            case .words:
+                if #available(iOS 18.0, *) {
+                    DictionaryVocabListView().environmentObject(path)
+                }
+            case .dictionary:
+                if #available(iOS 18.0, *) {
+                    DictionaryListView()
+                }
+            case .reader:
+                pageDestination(for: readerSetting)
+            case .backup:
+                pageDestination(for: backupsSetting)
+            case .trackers:
+                pageDestination(for: trackingSetting)
+            case .about:
+                pageDestination(for: aboutSetting)
+        }
+    }
+
+    /// 现有 Setting 子页（阅读器、备份、追踪器、关于）的目的地。
+    /// 内容由 pageContentHandler 按 key 解析（Backups/Tracking/About），
+    /// 阅读器直接渲染 readerSettings 的 Setting 列表。
+    @ViewBuilder
+    private func pageDestination(for setting: Setting) -> some View {
+        if case let .page(page) = setting.value {
+            SettingPageDestination(setting: setting, onChange: onSettingChange, value: page)
+                .settingPageContent(pageContentHandler)
+                .settingCustomContent(customContentHandler)
+        }
+    }
+
+    private var readerSetting: Setting {
+        .init(title: "阅读器", value: .page(.init(items: Settings.readerSettingsPage, inlineTitle: true)))
+    }
+
+    private var backupsSetting: Setting {
+        .init(key: "Backups", title: "备份与同步", value: .page(.init(items: [], inlineTitle: true)))
+    }
+
+    private var trackingSetting: Setting {
+        .init(key: "Tracking", title: "追踪器", value: .page(.init(items: [], inlineTitle: true)))
+    }
+
+    private var aboutSetting: Setting {
+        .init(key: "About", title: "关于", value: .page(.init(items: [], inlineTitle: true)))
+    }
+}
+
+// MARK: - 行定义
+extension SettingsView {
+    private enum HomeDestination {
+        case premium
+        case redeem
+        case rate
+        case general
+        case stats
+        case bookmarks
+        case notes
+        case words
+        case dictionary
+        case dailyGoal
+        case reader
+        case backup
+        case trackers
+        case about
+    }
+
+    private struct HomeRow {
+        let title: String
+        let icon: String?
+        let iconColor: Color?
+        let titleColor: Color?
+        let destination: HomeDestination
+        let keywords: String
+
+        init(
+            title: String,
+            icon: String? = nil,
+            iconColor: Color? = nil,
+            titleColor: Color? = nil,
+            destination: HomeDestination,
+            keywords: String = ""
+        ) {
+            self.title = title
+            self.icon = icon
+            self.iconColor = iconColor
+            self.titleColor = titleColor
+            self.destination = destination
+            self.keywords = keywords
+        }
+    }
+
+    private var subscriptionRows: [HomeRow] {
+        [
+            .init(
+                title: "升级高级会员",
+                icon: "crown.fill",
+                iconColor: YomuTheme.accent,
+                titleColor: YomuTheme.accent,
+                destination: .premium,
+                keywords: "高级 会员 订阅 Pro"
+            ),
+            .init(title: "兑换代码", icon: "gift", destination: .redeem, keywords: "兑换 代码 礼物"),
+            .init(title: "给 Xin 评分", icon: "star", destination: .rate, keywords: "评分 评价"),
+        ]
+    }
+
+    private var generalRow: HomeRow {
+        .init(title: "通用", icon: "gearshape", destination: .general, keywords: "通用 18+ 隐身 隐私")
+    }
+
+    private var featureRows: [HomeRow] {
+        var rows: [HomeRow] = [
+            .init(title: "阅读统计", icon: "chart.bar", destination: .stats, keywords: "统计 阅读 页数 时长"),
+            .init(title: "书签", icon: "bookmark.fill", destination: .bookmarks, keywords: "书签 收藏 位置"),
+            // 截图里的图标是引号＋横线（text.quote），不是气泡（quote.bubble）。
+            .init(title: "阅读笔记", icon: "text.quote", destination: .notes, keywords: "笔记 批注"),
+        ]
+        if #available(iOS 18.0, *) {
+            // 词典与生词本页本身只支持 iOS 18+（DictionaryListView 有 @available）。
+            rows.append(.init(title: "生词本", icon: "book", destination: .words, keywords: "生词 词汇 单词"))
+            // 截图里的词典图标是带横线的合起来的书（text.book.closed）。
+            rows.append(.init(title: "词典", icon: "text.book.closed", destination: .dictionary, keywords: "词典 查词"))
+        }
+        rows.append(.init(title: "每日目标", icon: "target", destination: .dailyGoal, keywords: "目标 打卡 每天"))
+        return rows
+    }
+
+    private var readerRow: HomeRow {
+        .init(title: "阅读器", icon: "book.pages", destination: .reader, keywords: "阅读器 阅读")
+    }
+
+    private var bottomRows: [HomeRow] {
+        // 备份与同步、追踪器、关于在 Yomu 截图里位于折叠线以下，图标未证实，先不画图标。
+        [
+            .init(title: "备份与同步", destination: .backup, keywords: "备份 同步 恢复"),
+            .init(title: "追踪器", destination: .trackers, keywords: "追踪 同步 进度"),
+            .init(title: "关于", destination: .about, keywords: "关于 版本"),
+        ]
+    }
+
+    /// 搜索范围：首页全部行＋通用内页里的行（搜到后进通用页）。
+    private var allSearchableRows: [HomeRow] {
+        subscriptionRows + [generalRow] + featureRows + [readerRow] + bottomRows + [
+            .init(title: "显示 18+ 来源", destination: .general, keywords: "18+ 成人 来源"),
+            .init(title: "隐身模式", destination: .general, keywords: "隐身 隐私 历史"),
+            .init(title: "iCloud 同步", destination: .general, keywords: "iCloud 同步 云"),
+            .init(title: "隐私", destination: .general, keywords: "隐私 数据"),
+            .init(title: "外观", destination: .general, keywords: "外观 主题 浅色 深色"),
+            .init(title: "书库", destination: .general, keywords: "书库 分类"),
+            .init(title: "下载", destination: .general, keywords: "下载 离线"),
+            .init(title: "高级", destination: .general, keywords: "高级 日志 缓存 重置"),
+        ]
+    }
+
+    private var filteredRows: [HomeRow] {
+        guard !searchText.isEmpty else { return [] }
+        let query = searchText.lowercased()
+        return allSearchableRows.filter {
+            $0.title.lowercased().contains(query) || $0.keywords.lowercased().contains(query)
+        }
     }
 }
 
@@ -430,138 +724,6 @@ extension SettingsView {
     func resetSettings() {
         if let bundleID = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: bundleID)
-        }
-    }
-}
-
-// MARK: Searching
-extension SettingsView {
-    func search() {
-        guard !searchText.isEmpty else {
-            searchResult = nil
-            return
-        }
-        var sections: [SettingSearchResult.Section] = []
-        for rootSetting in Self.settings {
-            guard case let .group(group) = rootSetting.value else { continue }
-
-            var groupItems: [SettingPath] = []
-
-            for setting in group.items {
-                if case let .page(pageSetting) = setting.value {
-                    let items = setting.search(for: searchText)
-                    if !items.isEmpty {
-                        sections.append(.init(icon: pageSetting.icon, header: setting.title, paths: items))
-                    }
-                } else {
-                    if setting.title.contains(searchText) {
-                        groupItems.append(.init(
-                            key: setting.key,
-                            title: setting.title,
-                            paths: [setting.title],
-                            setting: setting
-                        ))
-                    }
-                }
-            }
-
-            if !groupItems.isEmpty {
-                sections.append(.init(header: rootSetting.title.isEmpty ? nil : rootSetting.title, paths: groupItems))
-            }
-        }
-        let result = SettingSearchResult(sections: sections)
-        searchResult = result
-    }
-
-    func openSearchPage(for setting: SettingPath) {
-        func findTargetPage(title: String) -> (Setting, PageSetting)? {
-            for setting in Self.settings {
-                if case let .group(group) = setting.value {
-                    for item in group.items {
-                        if case let .page(page) = item.value {
-                            if item.title == title {
-                                return (item, page)
-                            }
-                        }
-                    }
-                }
-            }
-            return nil
-        }
-        func findTargetSetting(title: String, in settings: [Setting]) -> Setting? {
-            for setting in settings {
-                if case let .group(group) = setting.value {
-                    let result = findTargetSetting(title: title, in: group.items)
-                    if let result {
-                        return result
-                    }
-                } else if setting.title == title {
-                    return setting
-                }
-            }
-            return nil
-        }
-        guard
-            let targetPageTitle = setting.paths.first,
-            let (targetPageSetting, targetPage) = findTargetPage(title: targetPageTitle)
-        else {
-            return
-        }
-        let targetSetting = setting.paths[safe: 1].flatMap { targetSettingTitle in
-            findTargetSetting(title: targetSettingTitle, in: targetPage.items)
-        }
-
-        let content = SettingPageDestination(
-            setting: targetPageSetting,
-            onChange: onSettingChange,
-            value: targetPage,
-            scrollTo: targetSetting
-        )
-        .settingPageContent(pageContentHandler)
-        .settingCustomContent(customContentHandler)
-
-        let controller = UIHostingController(rootView: content)
-        let hasHeaderView = targetPage.icon != nil && targetPage.info != nil
-        controller.title = hasHeaderView ? nil : targetPageSetting.title
-        controller.navigationItem.largeTitleDisplayMode = .never
-        path.push(controller)
-    }
-}
-
-private extension Setting {
-    func search(for text: String, currentPath: [String] = []) -> [SettingPath] {
-        let path = currentPath + [title]
-
-        func checkCurrent() -> [SettingPath] {
-            if title.lowercased().contains(text.lowercased()) {
-                return [.init(
-                    key: key,
-                    title: title,
-                    paths: path,
-                    setting: self
-                )]
-            }
-            return []
-        }
-
-        switch value {
-            case let .page(page):
-                var results: [SettingPath] = checkCurrent()
-                for item in page.items {
-                    results.append(contentsOf: item.search(for: text, currentPath: path))
-                }
-                return results
-            case let .group(group):
-                var results: [SettingPath] = []
-                for item in group.items {
-                    results.append(contentsOf: item.search(for: text, currentPath: currentPath))
-                }
-                return results
-            case .custom:
-                // skip searching custom views
-                return []
-            default:
-                return checkCurrent()
         }
     }
 }

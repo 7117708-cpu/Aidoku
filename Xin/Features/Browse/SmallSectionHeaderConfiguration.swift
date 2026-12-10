@@ -34,15 +34,18 @@ class SmallSectionHeaderContentView: UIView, UIContentView {
         self.configuration = configuration
         super.init(frame: .zero)
 
-        titleLabel.font = .systemFont(ofSize: 16, weight: .medium)
+        // Yomu 浏览页分区标题：灰色小字（如“已安装 1 个”）。
+        // 截图里标题左缘约 36pt，与卡片内图标左缘（卡片边距 20pt + 卡片内边距 20pt）大致对齐。
+        titleLabel.font = .systemFont(ofSize: 15, weight: .medium)
+        titleLabel.textColor = .secondaryLabel
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(titleLabel)
 
         NSLayoutConstraint.activate([
             titleLabel.topAnchor.constraint(equalTo: topAnchor),
             titleLabel.bottomAnchor.constraint(equalTo: bottomAnchor),
-            titleLabel.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor, constant: 12),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: layoutMarginsGuide.trailingAnchor, constant: -12)
+            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 36),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -20)
         ])
 
         configure()

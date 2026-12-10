@@ -74,7 +74,9 @@ struct DictionaryVocabListView: View {
                 }
             }
         }
-        .navigationTitle(NSLocalizedString("VOCABULARY"))
+        // VOCABULARY 键是共享键（备份内容勾选里也用它指“词汇数据”，
+        // 改值会改坏备份页），故页标题直接写 Yomu 原文，不走该键。
+        .navigationTitle("生词本")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {

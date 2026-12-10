@@ -19,6 +19,19 @@ class BrowseViewController: BaseTableViewController {
 
     private var hasAppliedInitialSnapshot = false
 
+    // Yomu 风格固定顶栏：左上“编辑”药丸、右上 + / … 药丸、大标题、常驻搜索框。
+    // Yomu 本页没有系统导航栏，顶栏是固定在列表上方的自定义视图。
+    private let headerView = UIView()
+    private let editPillButton = UIButton()
+    private let actionsPillView = UIView()
+    private let addButton = UIButton()
+    private let actionsDividerView = UIView()
+    private let moreButton = UIButton()
+    private let browseTitleLabel = UILabel()
+    private let searchContainerView = UIView()
+    private let searchIconView = UIImageView()
+    private let searchTextField = UITextField()
+
     override var tableViewStyle: UITableView.Style {
         .grouped
     }
@@ -28,14 +41,10 @@ class BrowseViewController: BaseTableViewController {
 
         title = NSLocalizedString("BROWSE")
 
-        navigationController?.navigationBar.prefersLargeTitles = true
-        navigationItem.hidesSearchBarWhenScrolling = false
+        view.backgroundColor = YomuTheme.groupedBackgroundUIColor
 
-        // search controller
-        let searchController = UISearchController(searchResultsController: nil)
-        searchController.searchResultsUpdater = self
-        searchController.obscuresBackgroundDuringPresentation = false
-        navigationItem.searchController = searchController
+        // Yomu 固定顶栏（代替系统导航栏 + 导航栏搜索框）
+        configureHeader()
 
         // toolbar buttons
         let deleteButton = UIBarButtonItem(
@@ -67,10 +76,10 @@ class BrowseViewController: BaseTableViewController {
             forHeaderFooterViewReuseIdentifier: String(describing: UITableViewHeaderFooterView.self)
         )
         tableView.rowHeight = UITableView.automaticDimension
-        tableView.estimatedRowHeight = 72
+        tableView.estimatedRowHeight = 116
         tableView.sectionFooterHeight = 8
         tableView.separatorStyle = .none
-        tableView.backgroundColor = .systemBackground
+        tableView.backgroundColor = YomuTheme.groupedBackgroundUIColor
         tableView.keyboardDismissMode = .onDrag
         tableView.allowsMultipleSelectionDuringEditing = true
 
@@ -108,11 +117,17 @@ class BrowseViewController: BaseTableViewController {
     }
 
     override func constrain() {
-        super.constrain()
-
+        // 不调 super.constrain()：基类会把 tableView 钉满整个 view，
+        // 而 Yomu 顶栏要固定在列表上方，所以这里把列表钉在顶栏下面。
+        constrainHeader()
         NSLayoutConstraint.activate([
-            emptyStackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            emptyStackView.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+            tableView.topAnchor.constraint(equalTo: headerView.bottomAnchor),
+            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+
+            emptyStackView.centerXAnchor.constraint(equalTo: tableView.centerXAnchor),
+            emptyStackView.centerYAnchor.constraint(equalTo: tableView.centerYAnchor)
         ])
     }
 
@@ -124,7 +139,7 @@ class BrowseViewController: BaseTableViewController {
                 await self.viewModel.loadInstalledSources()
                 await self.viewModel.loadPinnedSources()
                 self.viewModel.loadUpdates()
-                if let query = self.navigationItem.searchController?.searchBar.text, !query.isEmpty {
+                if let query = self.searchTextField.text, !query.isEmpty {
                     self.viewModel.search(query: query)
                 }
                 self.updateDataSource()
@@ -159,7 +174,16 @@ class BrowseViewController: BaseTableViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // Yomu 本页没有系统导航栏：顶栏是自定义固定视图。
+        // 浏览页独占一个 NavigationController，不影响其他 tab。
+        navigationController?.setNavigationBarHidden(true, animated: animated)
         navigationController?.isToolbarHidden = true
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        // push 出去的页面（图源详情等）要恢复导航栏。
+        navigationController?.setNavigationBarHidden(false, animated: animated)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -167,11 +191,6 @@ class BrowseViewController: BaseTableViewController {
 
         // fix refresh control snapping height
         refreshControl.didMoveToSuperview()
-
-        // hack to show search bar on initial presentation
-        if !navigationItem.hidesSearchBarWhenScrolling {
-            navigationItem.hidesSearchBarWhenScrolling = true
-        }
     }
 
     override func setEditing(_ editing: Bool, animated: Bool) {
@@ -258,7 +277,7 @@ extension BrowseViewController {
         let viewController = SwiftUINavigationViewController(rootView: MigrateSourcesView())
         if #available(iOS 26.0, *) {
             viewController.preferredTransition = .zoom { _ in
-                self.navigationItem.rightBarButtonItems?.last
+                self.moreButton
             }
         }
         viewController.modalPresentationStyle = .pageSheet
@@ -275,7 +294,7 @@ extension BrowseViewController {
         path.rootViewController = hostingController
         if #available(iOS 26.0, *) {
             hostingController.preferredTransition = .zoom { _ in
-                self.navigationItem.rightBarButtonItems?.first
+                self.addButton
             }
         }
         hostingController.modalPresentationStyle = .pageSheet
@@ -367,7 +386,10 @@ extension BrowseViewController {
             case .pinned:
                 config.title = NSLocalizedString("PINNED")
             case .installed:
-                config.title = NSLocalizedString("INSTALLED")
+                // Yomu：“已安装 N 个”。Localizable.strings 里没有带数量的 key，
+                // 且 strings 文件不在本次改动范围，所以用已有的 INSTALLED 拼接数量。
+                let count = dataSource.snapshot().itemIdentifiers(inSection: .installed).count
+                config.title = "\(NSLocalizedString("INSTALLED")) \(count) 个"
             case .external:
                 config.title = NSLocalizedString("EXTERNAL")
         }
@@ -531,7 +553,11 @@ extension BrowseViewController {
             }
 
             cell.delegate = self
-            cell.setSourceInfo(item.info, section: section)
+            cell.setSourceInfo(
+                item.info,
+                section: section,
+                sourceListName: viewModel.sourceListNames[item.info.sourceId]
+            )
 
             return cell
         }
@@ -586,7 +612,7 @@ extension BrowseViewController {
             dataSource.apply(snapshot)
         }
 
-        let isNotSearching = navigationItem.searchController?.searchBar.text?.isEmpty ?? true
+        let isNotSearching = searchTextField.text?.isEmpty ?? true
         if isNotSearching {
             emptyStackView.isHidden = !snapshot.itemIdentifiers.isEmpty
         } else {
@@ -617,7 +643,7 @@ extension BrowseViewController {
         // prevents jumpiness from pull to refresh
         dataSource.apply(snapshot)
 
-        let isNotSearching = navigationItem.searchController?.searchBar.text?.isEmpty ?? true
+        let isNotSearching = searchTextField.text?.isEmpty ?? true
         if isNotSearching {
             emptyStackView.isHidden = !snapshot.itemIdentifiers.isEmpty
         } else {
@@ -627,54 +653,31 @@ extension BrowseViewController {
     }
 }
 
-// MARK: - Search Results
-extension BrowseViewController: UISearchResultsUpdating {
-    func updateSearchResults(for searchController: UISearchController) {
-        viewModel.search(query: searchController.searchBar.text)
+// MARK: - Search (Yomu 常驻搜索框，不再用导航栏 UISearchController)
+extension BrowseViewController: UITextFieldDelegate {
+    @objc func searchTextChanged() {
+        viewModel.search(query: searchTextField.text)
         if hasAppliedInitialSnapshot {
             // only refresh if sources have already loaded
             // fixes the "no sources" view from showing incorrectly
             updateDataSource()
         }
     }
+
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        textField.resignFirstResponder()
+        return true
+    }
 }
 
 extension BrowseViewController {
     func updateNavbar(isEditing: Bool? = nil) {
+        // 系统导航栏已隐藏：左上“编辑”药丸就是编辑入口，
+        // 编辑中时同一药丸变成“完成”；+ / … 药丸一直可见。
         let isEditing = isEditing ?? self.isEditing
-        if isEditing {
-            navigationItem.rightBarButtonItems = [UIBarButtonItem(
-                barButtonSystemItem: .done,
-                target: self,
-                action: #selector(stopEditing)
-            )]
-        } else {
-            let addSourceBarButton = UIBarButtonItem(
-                image: UIImage(systemName: "plus"),
-                style: .plain,
-                target: self,
-                action: #selector(openAddSourcePage)
-            )
-            addSourceBarButton.title = NSLocalizedString("ADD_SOURCE")
-            if #available(iOS 26.0, *) {
-                addSourceBarButton.sharesBackground = false
-            }
-
-            let migrateSourcesBarButton = UIBarButtonItem(
-                image: UIImage(systemName: "arrow.left.arrow.right"),
-                style: .plain,
-                target: self,
-                action: #selector(openMigrateSourcePage)
-            )
-            migrateSourcesBarButton.title = NSLocalizedString("MIGRATE_SOURCES")
-            if #available(iOS 26.0, *) {
-                migrateSourcesBarButton.sharesBackground = false
-            }
-
-            navigationItem.rightBarButtonItems = [
-                addSourceBarButton,
-                migrateSourcesBarButton
-            ]
+        if var config = editPillButton.configuration {
+            config.title = isEditing ? NSLocalizedString("DONE") : NSLocalizedString("EDIT")
+            editPillButton.configuration = config
         }
     }
 
@@ -707,6 +710,162 @@ extension BrowseViewController {
                 self.navigationController?.isToolbarHidden = true
             }
         }
+    }
+}
+
+// MARK: - Yomu Fixed Header
+extension BrowseViewController {
+    private func configureHeader() {
+        headerView.backgroundColor = YomuTheme.groupedBackgroundUIColor
+        headerView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(headerView)
+
+        // 左上白色药丸：编辑 / 完成
+        var editConfig = UIButton.Configuration.plain()
+        editConfig.title = NSLocalizedString("EDIT")
+        editConfig.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var outgoing = incoming
+            outgoing.font = .systemFont(ofSize: 17, weight: .semibold)
+            return outgoing
+        }
+        editConfig.baseForegroundColor = .label
+        editConfig.background.backgroundColor = YomuTheme.cardBackgroundUIColor
+        editConfig.background.cornerRadius = YomuTheme.headerPillHeight / 2
+        editConfig.background.strokeColor = .separator
+        editConfig.background.strokeWidth = 1
+        editConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20)
+        editPillButton.configuration = editConfig
+        editPillButton.addTarget(self, action: #selector(toggleEditing), for: .touchUpInside)
+        editPillButton.translatesAutoresizingMaskIntoConstraints = false
+        headerView.addSubview(editPillButton)
+
+        // 右上白色药丸：+（添加源）/ …（更多，含迁移源）
+        actionsPillView.backgroundColor = YomuTheme.cardBackgroundUIColor
+        actionsPillView.layer.cornerRadius = YomuTheme.headerPillHeight / 2
+        actionsPillView.layer.cornerCurve = .continuous
+        actionsPillView.layer.borderColor = UIColor.separator.cgColor
+        actionsPillView.layer.borderWidth = 1
+        actionsPillView.translatesAutoresizingMaskIntoConstraints = false
+        headerView.addSubview(actionsPillView)
+
+        let plusConfig = UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
+        addButton.setImage(UIImage(systemName: "plus", withConfiguration: plusConfig), for: .normal)
+        addButton.tintColor = .label
+        addButton.accessibilityLabel = NSLocalizedString("ADD_SOURCE")
+        addButton.addTarget(self, action: #selector(openAddSourcePage), for: .touchUpInside)
+        addButton.translatesAutoresizingMaskIntoConstraints = false
+        actionsPillView.addSubview(addButton)
+
+        // Yomu：+ 与 … 在同一个白色胶囊里，中间一条竖分隔线。
+        actionsDividerView.backgroundColor = .separator
+        actionsDividerView.translatesAutoresizingMaskIntoConstraints = false
+        actionsPillView.addSubview(actionsDividerView)
+
+        let moreConfig = UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
+        moreButton.setImage(UIImage(systemName: "ellipsis", withConfiguration: moreConfig), for: .normal)
+        moreButton.tintColor = .label
+        moreButton.accessibilityLabel = NSLocalizedString("MIGRATE_SOURCES")
+        moreButton.menu = UIMenu(title: "", children: [
+            UIAction(
+                title: NSLocalizedString("MIGRATE_SOURCES"),
+                image: UIImage(systemName: "arrow.left.arrow.right")
+            ) { [weak self] _ in
+                self?.openMigrateSourcePage()
+            }
+        ])
+        moreButton.showsMenuAsPrimaryAction = true
+        moreButton.translatesAutoresizingMaskIntoConstraints = false
+        actionsPillView.addSubview(moreButton)
+
+        // 大标题
+        browseTitleLabel.text = NSLocalizedString("BROWSE")
+        browseTitleLabel.font = .systemFont(ofSize: 34, weight: .bold)
+        browseTitleLabel.textColor = .label
+        browseTitleLabel.translatesAutoresizingMaskIntoConstraints = false
+        headerView.addSubview(browseTitleLabel)
+
+        // 常驻灰色圆角搜索框（不随滚动收起）
+        searchContainerView.backgroundColor = .systemGray5
+        searchContainerView.layer.cornerRadius = YomuTheme.searchBarHeight / 2
+        searchContainerView.layer.cornerCurve = .continuous
+        searchContainerView.translatesAutoresizingMaskIntoConstraints = false
+        headerView.addSubview(searchContainerView)
+
+        let searchIconConfig = UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
+        searchIconView.image = UIImage(systemName: "magnifyingglass", withConfiguration: searchIconConfig)
+        searchIconView.tintColor = .label
+        searchIconView.contentMode = .scaleAspectFit
+        searchIconView.translatesAutoresizingMaskIntoConstraints = false
+        searchContainerView.addSubview(searchIconView)
+
+        // “搜索源”没有对应的 Localizable.strings key，且 strings 文件不在本次改动范围，
+        // 先用中文直写；如需多语言，后续在 strings 文件里加 SEARCH_SOURCES 再替换。
+        searchTextField.placeholder = "搜索源"
+        searchTextField.font = .systemFont(ofSize: 17)
+        searchTextField.textColor = .label
+        searchTextField.clearButtonMode = .whileEditing
+        searchTextField.returnKeyType = .search
+        searchTextField.autocorrectionType = .no
+        searchTextField.autocapitalizationType = .none
+        searchTextField.delegate = self
+        searchTextField.addTarget(self, action: #selector(searchTextChanged), for: .editingChanged)
+        searchTextField.translatesAutoresizingMaskIntoConstraints = false
+        searchContainerView.addSubview(searchTextField)
+    }
+
+    private func constrainHeader() {
+        NSLayoutConstraint.activate([
+            headerView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
+            headerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            headerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+
+            editPillButton.topAnchor.constraint(equalTo: headerView.topAnchor),
+            editPillButton.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 20),
+            editPillButton.heightAnchor.constraint(equalToConstant: YomuTheme.headerPillHeight),
+
+            actionsPillView.topAnchor.constraint(equalTo: headerView.topAnchor),
+            actionsPillView.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -20),
+            actionsPillView.heightAnchor.constraint(equalToConstant: YomuTheme.headerPillHeight),
+
+            addButton.leadingAnchor.constraint(equalTo: actionsPillView.leadingAnchor, constant: 12),
+            addButton.centerYAnchor.constraint(equalTo: actionsPillView.centerYAnchor),
+            addButton.widthAnchor.constraint(equalToConstant: 28),
+            addButton.heightAnchor.constraint(equalToConstant: YomuTheme.headerPillHeight),
+
+            actionsDividerView.leadingAnchor.constraint(equalTo: addButton.trailingAnchor, constant: 8),
+            actionsDividerView.centerYAnchor.constraint(equalTo: actionsPillView.centerYAnchor),
+            actionsDividerView.widthAnchor.constraint(equalToConstant: 1),
+            actionsDividerView.heightAnchor.constraint(equalToConstant: 20),
+
+            moreButton.leadingAnchor.constraint(equalTo: actionsDividerView.trailingAnchor, constant: 8),
+            moreButton.trailingAnchor.constraint(equalTo: actionsPillView.trailingAnchor, constant: -12),
+            moreButton.centerYAnchor.constraint(equalTo: actionsPillView.centerYAnchor),
+            moreButton.widthAnchor.constraint(equalToConstant: 28),
+            moreButton.heightAnchor.constraint(equalToConstant: YomuTheme.headerPillHeight),
+
+            browseTitleLabel.topAnchor.constraint(equalTo: editPillButton.bottomAnchor, constant: 20),
+            browseTitleLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 20),
+            browseTitleLabel.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -20),
+
+            searchContainerView.topAnchor.constraint(equalTo: browseTitleLabel.bottomAnchor, constant: 16),
+            searchContainerView.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 20),
+            searchContainerView.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -20),
+            searchContainerView.heightAnchor.constraint(equalToConstant: YomuTheme.searchBarHeight),
+            searchContainerView.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -12),
+
+            searchIconView.leadingAnchor.constraint(equalTo: searchContainerView.leadingAnchor, constant: 16),
+            searchIconView.centerYAnchor.constraint(equalTo: searchContainerView.centerYAnchor),
+            searchIconView.widthAnchor.constraint(equalToConstant: 20),
+            searchIconView.heightAnchor.constraint(equalToConstant: 20),
+
+            searchTextField.leadingAnchor.constraint(equalTo: searchIconView.trailingAnchor, constant: 8),
+            searchTextField.trailingAnchor.constraint(equalTo: searchContainerView.trailingAnchor, constant: -16),
+            searchTextField.centerYAnchor.constraint(equalTo: searchContainerView.centerYAnchor)
+        ])
+    }
+
+    @objc func toggleEditing() {
+        setEditing(!isEditing, animated: true)
     }
 }
 

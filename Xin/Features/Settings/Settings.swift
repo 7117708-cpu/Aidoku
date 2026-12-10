@@ -921,6 +921,16 @@ extension Settings {
 }
 
 extension Settings {
+    // Yomu 风格设置页用的子页定义（通用内页、阅读器行）。
+    // 注意：顶层的 Settings.settings 树不再由设置首页渲染（首页已按 Yomu 重做），
+    // 但子页定义仍是这些页面的唯一来源，故保留并经由这里访问。
+    static var readerSettingsPage: [Setting] { readerSettings }
+    static var appearanceSettingsPage: [Setting] { appearanceSettings }
+    static var librarySettingsPage: [Setting] { librarySettings }
+    static var advancedSettingsPage: [Setting] { advancedSettings }
+}
+
+extension Settings {
     static let downloadSettings: [Setting] = {
         var baseItems: [Setting] = [
             .init(

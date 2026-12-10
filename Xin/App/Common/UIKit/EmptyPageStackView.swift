@@ -8,15 +8,28 @@
 import UIKit
 
 class EmptyPageStackView: UIStackView {
+    /// 空态图标点尺寸，默认 48pt。个别页可单独传大尺寸（如书库页 90pt），
+    /// 不改默认值，其他共用页（浏览页等）不受影响。
+    var imagePointSize: CGFloat = 48 {
+        didSet {
+            applyImage()
+        }
+    }
+
     var imageSystemName: String? {
         didSet {
-            if let imageSystemName {
-                let config = UIImage.SymbolConfiguration(pointSize: 48, weight: .regular)
-                imageView.image = UIImage(systemName: imageSystemName, withConfiguration: config)
-                imageView.isHidden = false
-            } else {
-                imageView.isHidden = true
-            }
+            applyImage()
+        }
+    }
+
+    /// 按当前 imageSystemName + imagePointSize 刷新图标；无图标时隐藏。
+    private func applyImage() {
+        if let imageSystemName {
+            let config = UIImage.SymbolConfiguration(pointSize: imagePointSize, weight: .regular)
+            imageView.image = UIImage(systemName: imageSystemName, withConfiguration: config)
+            imageView.isHidden = false
+        } else {
+            imageView.isHidden = true
         }
     }
 

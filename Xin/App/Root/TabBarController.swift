@@ -17,8 +17,9 @@ class TabBarController: UITabBarController {
     private var settingsPath: NavigationCoordinator?
     private var previousSelectedIndex: Int?
 
-    private weak var historyNavigationController: UINavigationController?
-    private weak var searchNavigationController: UINavigationController?
+    // 强引用：搜索页不再是 tab，不在 viewControllers/tabs 里，
+    // 不强持的话 viewDidLoad 结束就会释放，首页搜索钮点开无反应。
+    private var searchNavigationController: UINavigationController?
 
     private let searchController = SearchViewController()
 
@@ -78,20 +79,39 @@ class TabBarController: UITabBarController {
         let tabBarAppearance = UITabBarAppearance()
         tabBarAppearance.configureWithOpaqueBackground()
         tabBarAppearance.backgroundColor = YomuTheme.cardBackgroundUIColor
+        // Yomu 选中态：红图标红字（#FF2D55，YomuTheme.accent），未选中黑/白（.label）；
+        // 标题 10pt semibold。只改图标与文字颜色，不动 item 背景——
+        // iOS 26 浮动 tab bar 原生自带浅灰选中药丸底（浅色 #E8E8ED / 深色 #2C2C2E），不要手写。
+        tabBarAppearance.stackedLayoutAppearance.selected.iconColor = YomuTheme.accentUIColor
+        tabBarAppearance.stackedLayoutAppearance.selected.titleTextAttributes = [
+            .foregroundColor: YomuTheme.accentUIColor,
+            .font: UIFont.systemFont(ofSize: 10, weight: .semibold)
+        ]
+        tabBarAppearance.stackedLayoutAppearance.normal.iconColor = .label
+        tabBarAppearance.stackedLayoutAppearance.normal.titleTextAttributes = [
+            .foregroundColor: UIColor.label,
+            .font: UIFont.systemFont(ofSize: 10, weight: .semibold)
+        ]
         tabBar.standardAppearance = tabBarAppearance
         tabBar.scrollEdgeAppearance = tabBarAppearance
+        // 与 appearance 一致的 tint：模板图标（首页/书库/设置）选中红、未选中黑/白。
+        // window.tintColor 是 .systemRed（#FF3B30），这里盖掉，选中红以 #FF2D55 为准。
+        tabBar.tintColor = YomuTheme.accentUIColor
+        tabBar.unselectedItemTintColor = .label
+
+        // Yomu 首页 tab：大标题 + 继续阅读卡片；搜索不在 tab bar 上，改放首页右上角圆钮。
+        let homePath = NavigationCoordinator(rootViewController: nil)
+        let homeHostingController = UIHostingController(rootView: HomeView(onSearchTap: { [weak self] in
+            self?.presentSearch()
+        })
+            .environmentObject(homePath))
+        homePath.rootViewController = homeHostingController
+        let homeViewController = NavigationController(rootViewController: homeHostingController)
 
         let libraryViewController = NavigationController(rootViewController: LibraryViewController())
         let browseViewController = NavigationController(rootViewController: BrowseViewController())
         let searchViewController = NavigationController(rootViewController: searchController)
         searchNavigationController = searchViewController
-
-        let historyPath = NavigationCoordinator(rootViewController: nil)
-        let historyHostingController = UIHostingController(rootView: HistoryView()
-            .environmentObject(historyPath))
-        historyPath.rootViewController = historyHostingController
-        let historyViewController = NavigationController(rootViewController: historyHostingController)
-        historyNavigationController = historyViewController
 
         let settingsPath = NavigationCoordinator(rootViewController: nil)
         let settingsViewController: UIViewController
@@ -114,41 +134,63 @@ class TabBarController: UITabBarController {
         }
         self.settingsPath = settingsPath
 
+        homeViewController.navigationBar.prefersLargeTitles = true
         libraryViewController.navigationBar.prefersLargeTitles = true
         browseViewController.navigationBar.prefersLargeTitles = true
-        historyViewController.navigationBar.prefersLargeTitles = true
         searchViewController.navigationBar.prefersLargeTitles = true
 
+        // Yomu 的 4 个 tab：首页 / 书库 / 浏览 / 设置。
+        // 没有历史 tab（HistoryView 文件保留，入口以后由书库页时钟按钮和首页承担），
+        // 也没有脱离药丸的圆形搜索按钮（iOS 26 UISearchTab 渲染出来的，Yomu 没有它；搜索在首页右上角）。
+        // 首页、书库用字面量：zh-Hans 表里的 HOME = “主页”、LIBRARY = “书架”，与 Yomu 的“首页 / 书库”不一致。
+        // 图标约 26–28pt：SF Symbol 用 27pt 配置；浏览图标自绘 28pt 画布。
+        // 首页：未选中黑色描边房子（house）、选中红色实心房子（house.fill）。
+        // 书库：两态同形，黑色/红色实心三本书（books.vertical.fill）。
+        // 设置：两态同形，描边齿轮（gearshape）。
+        let tabIconConfig = UIImage.SymbolConfiguration(pointSize: 27)
+        let homeImage = UIImage(systemName: "house", withConfiguration: tabIconConfig)
+        let homeSelectedImage = UIImage(systemName: "house.fill", withConfiguration: tabIconConfig)
+        let libraryImage = UIImage(systemName: "books.vertical.fill", withConfiguration: tabIconConfig)
+        let settingsImage = UIImage(systemName: "gear", withConfiguration: tabIconConfig)
+
         if #available(iOS 26.0, *) {
-            let searchTab = UISearchTab { _ in
-                searchViewController
+            let homeTab = UITab(
+                title: "首页",
+                image: homeImage,
+                identifier: "0"
+            ) { _ in
+                homeViewController
             }
-            searchTab.automaticallyActivatesSearch = true
+            // 浏览：.alwaysOriginal 双图（黑圆白针 / 红圆白针），针始终纯白。
+            let browseTab = UITab(
+                title: NSLocalizedString("BROWSE"),
+                image: YomuBrowseTabIcon.makeImage(selected: false),
+                identifier: "2"
+            ) { _ in
+                browseViewController
+            }
+            if #available(iOS 26.1, *) {
+                // UITab.selectedImage 是 iOS 26.1 新增：26.1+ 选中态用红圆白针图、首页用实心房子
+                homeTab.selectedImage = homeSelectedImage
+                browseTab.selectedImage = YomuBrowseTabIcon.makeImage(selected: true)
+            } else {
+                // 26.0 没有 selectedImage：浏览图标退回模板蒙版，靠 tab bar tint 着色
+                //（针镂空透底，是 26.0 独有的已知妥协）；首页选中态显示描边房子
+                browseTab.image = YomuBrowseTabIcon.makeTemplateImage()
+            }
             let fixedTabs = [
+                homeTab,
                 UITab(
-                    title: NSLocalizedString("LIBRARY"),
-                    image: UIImage(systemName: "books.vertical.fill"),
-                    identifier: "0"
+                    title: "书库",
+                    image: libraryImage,
+                    identifier: "1"
                 ) { _ in
                     libraryViewController
                 },
-                UITab(
-                    title: NSLocalizedString("BROWSE"),
-                    image: UIImage(systemName: "globe"),
-                    identifier: "1"
-                ) { _ in
-                    browseViewController
-                },
-                UITab(
-                    title: NSLocalizedString("HISTORY"),
-                    image: UIImage(systemName: "clock.fill"),
-                    identifier: "2"
-                ) { _ in
-                    historyViewController
-                },
+                browseTab,
                 UITab(
                     title: NSLocalizedString("SETTINGS"),
-                    image: UIImage(systemName: "gear"),
+                    image: settingsImage,
                     identifier: "3"
                 ) { _ in
                     settingsViewController
@@ -158,36 +200,34 @@ class TabBarController: UITabBarController {
                 $0.allowsHiding = false
                 $0.preferredPlacement = .fixed
             }
-            tabs = fixedTabs + [searchTab]
+            tabs = fixedTabs
         } else {
-            libraryViewController.tabBarItem = UITabBarItem(
-                title: NSLocalizedString("LIBRARY"),
-                image: UIImage(systemName: "books.vertical.fill"),
+            homeViewController.tabBarItem = UITabBarItem(
+                title: "首页",
+                image: homeImage,
                 tag: 0
+            )
+            homeViewController.tabBarItem.selectedImage = homeSelectedImage
+            libraryViewController.tabBarItem = UITabBarItem(
+                title: "书库",
+                image: libraryImage,
+                tag: 1
             )
             browseViewController.tabBarItem = UITabBarItem(
                 title: NSLocalizedString("BROWSE"),
-                image: UIImage(systemName: "globe"),
-                tag: 1
-            )
-            historyViewController.tabBarItem = UITabBarItem(
-                tabBarSystemItem: .history,
+                image: YomuBrowseTabIcon.makeImage(selected: false),
                 tag: 2
             )
-            searchViewController.tabBarItem = UITabBarItem(
-                tabBarSystemItem: .search,
-                tag: 3
-            )
+            browseViewController.tabBarItem.selectedImage = YomuBrowseTabIcon.makeImage(selected: true)
             settingsViewController.tabBarItem = UITabBarItem(
                 title: NSLocalizedString("SETTINGS"),
-                image: UIImage(systemName: "gear"),
-                tag: 4
+                image: settingsImage,
+                tag: 3
             )
             viewControllers = [
+                homeViewController,
                 libraryViewController,
                 browseViewController,
-                historyViewController,
-                searchViewController,
                 settingsViewController
             ]
         }
@@ -231,12 +271,28 @@ class TabBarController: UITabBarController {
 }
 
 extension TabBarController {
+    /// 打开全局搜索。搜索页不再是 tab，改为全屏 modal 呈现（左上角有关闭按钮），
+    /// 入口是首页右上角的圆形搜索按钮；漫画页的 search(for:) 也走这里。
+    func presentSearch() {
+        guard
+            let searchNavigationController,
+            searchNavigationController.presentingViewController == nil
+        else { return }
+        searchController.navigationItem.leftBarButtonItem = UIBarButtonItem(
+            barButtonSystemItem: .close,
+            target: self,
+            action: #selector(dismissSearch)
+        )
+        searchNavigationController.modalPresentationStyle = .fullScreen
+        present(searchNavigationController, animated: true)
+    }
+
+    @objc private func dismissSearch() {
+        dismiss(animated: true)
+    }
+
     func search(for query: String) {
-        if #available(iOS 26.0, *) {
-            selectedTab = tabs.last
-        } else {
-            selectedViewController = searchNavigationController
-        }
+        presentSearch()
 
         searchNavigationController?.popToRootViewController(animated: false)
         searchController.search(for: query)
@@ -318,44 +374,9 @@ extension TabBarController: UITabBarControllerDelegate {
         }
     }
 
-    @available(iOS 18.0, *)
-    func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
-        if tab === tabBarController.selectedTab {
-            checkForHistoryReselection()
-        }
-        return true
-    }
-
-    func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
-        if viewController === selectedViewController {
-            checkForHistoryReselection()
-        }
-        return true
-    }
-
-    // when the history tab is selected while it's already showing the top of the history list,
-    // let the history view know so that it can continue reading the last opened manga
-    private func checkForHistoryReselection() {
-        guard
-            AppSettings.library.continueReadingOnReselect.get(),
-            let historyNavigationController,
-            selectedViewController === historyNavigationController,
-            // if there's anything pushed on top, the default behavior pops back to the history list
-            historyNavigationController.viewControllers.count == 1,
-            // if the list isn't at the top, the default behavior scrolls it there
-            let scrollView = historyNavigationController.topViewController?.view.firstScrollView(),
-            scrollView.isScrolledToTop
-        else { return }
-        NotificationCenter.default.post(name: .historyTabReselected, object: nil)
-    }
-
     private func checkForSettingsPop() {
-        let settingsIndex: Int
-        if #available(iOS 26.0, *) {
-            settingsIndex = 3
-        } else {
-            settingsIndex = 4
-        }
+        // tab 顺序：0 首页、1 书库、2 浏览、3 设置（两个分支一致）
+        let settingsIndex = 3
         if selectedIndex == previousSelectedIndex && previousSelectedIndex == settingsIndex {
             settingsPath?.navigationController?.popToRootViewController(animated: true)
         }

@@ -16,6 +16,10 @@ class BrowseViewModel {
 
     var unfilteredExternalSources: [ExternalSourceInfo] = []
 
+    /// 源列表显示名（如“我的图源”），按源 id 索引；浏览页副文案用。
+    /// 源列表加载完成后才有值，在此之前 cell 用语言名作副文案。
+    var sourceListNames: [String: String] = [:]
+
     var hasLegacySourceList = false
 
     // stored sources when searching
@@ -73,6 +77,7 @@ class BrowseViewModel {
 
         unfilteredExternalSources = []
         updatesSources = []
+        sourceListNames = [:]
 
         // ensure external sources have unique ids
         var sourceById: [String: ExternalSourceInfo] = [:]
@@ -87,6 +92,10 @@ class BrowseViewModel {
             }
 
             for source in sourceList.sources {
+                // 记下每个源所属列表的名字（先到先得：同一源在多个列表里时取第一个）
+                if sourceListNames[source.id] == nil {
+                    sourceListNames[source.id] = sourceList.name
+                }
                 if let existing = sourceById[source.id] {
                     // if a newer version exists, replace it
                     if source.version > existing.version {

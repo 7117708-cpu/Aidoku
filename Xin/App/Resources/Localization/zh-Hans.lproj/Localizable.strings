@@ -26,7 +26,7 @@
 
 // Library
 "LIBRARY" = "书架";
-"LIBRARY_SEARCH" = "在书架查找";
+"LIBRARY_SEARCH" = "搜索书库";
 "LIBRARY_EMPTY" = "书架为空";
 "ADD_TO_LIBRARY" = "添加到书架";
 "REMOVE_FROM_LIBRARY" = "从书架删除";
@@ -181,7 +181,7 @@
 "SOURCE_LIST_ADD_FAIL_TEXT" = "提供来源列表网址无效或已被添加。";
 "LOCK_HISTORY_TAB" = "锁定历史标签";
 "DOWNSAMPLE_IMAGES" = "降低图片品质";
-"BACKUPS" = "备份";
+"BACKUPS" = "备份与同步";
 "BACKUP_NAME" = "备份名称";
 "RENAME_BACKUP" = "重命名备份";
 "RENAME_BACKUP_TEXT" = "为备份输入新名称";
@@ -807,7 +807,7 @@
 "VOCABULARY" = "词汇";
 "1_WORD" = "1 个单词";
 "%i_WORDS" = "%i 个单词";
-"NO_VOCABULARY" = "暂无词汇";
+"NO_VOCABULARY" = "暂无生词";
 "NO_VOCABULARY_TEXT" = "收藏的词汇将显示在这里。";
 "DEFINITION" = "释义";
 "VOCAB_CONTEXT" = "上下文";
