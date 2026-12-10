@@ -135,6 +135,25 @@ class ReaderViewController: BaseObservingViewController {
             constant: -16
         )
 
+    // 阅读器更多菜单：保存书签 / 添加笔记（Notes 阶段）。
+    // 书签写入 BookmarksStore（书签同事并行实现），笔记打开 NoteEditorView。
+    private lazy var readerMenuButton: UIBarButtonItem = {
+        let saveBookmarkAction = UIAction(
+            title: NSLocalizedString("BOOKMARK_THIS_PAGE", value: "为此页添加书签", comment: ""),
+            image: UIImage(systemName: "bookmark")
+        ) { [weak self] _ in
+            self?.saveBookmark()
+        }
+        let addNoteAction = UIAction(
+            title: NSLocalizedString("ADD_NOTE_FOR_THIS_CHAPTER", value: "为本章添加笔记", comment: ""),
+            image: UIImage(systemName: "square.and.pencil")
+        ) { [weak self] _ in
+            self?.openNoteEditor()
+        }
+        let menu = UIMenu(children: [saveBookmarkAction, addNoteAction])
+        return UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
+    }()
+
     private var barToggleTapGesture: UITapGestureRecognizer?
     private var barToggleSecondaryTapGesture: UITapGestureRecognizer?
     private var barDismissNavigationBarTapGesture: UITapGestureRecognizer?
@@ -212,7 +231,8 @@ class ReaderViewController: BaseObservingViewController {
                 style: .plain,
                 target: self,
                 action: #selector(openReaderSettings)
-            )
+            ),
+            readerMenuButton
         ]
 
         // fix navbar being clear
@@ -642,6 +662,36 @@ extension ReaderViewController {
             vc.overrideUserInterfaceStyle = ReaderTextTheme.getInterfaceStyleOverride()
         }
         present(vc, animated: true)
+    }
+
+    // MARK: - 阅读器菜单：书签 / 笔记
+
+    /// 保存当前页为书签。字段来源：
+    /// - mangaId：manga.identifier.description（"sourceKey.mangaKey"）
+    /// - mangaTitle：manga.title
+    /// - chapterId：chapter.key；chapterTitle：chapter.formattedTitle()
+    /// - page：currentPage（1 起；章节刚打开、页码尚未落位时 currentPage 可能为 -1，钳到 1）
+    @objc func saveBookmark() {
+        BookmarksStore.shared.save(
+            mangaId: BookmarksStore.mangaId(for: manga.identifier),
+            mangaTitle: manga.title,
+            chapterId: chapter.key,
+            chapterTitle: chapter.formattedTitle(),
+            page: max(1, currentPage)
+        )
+    }
+
+    /// 为当前章节写笔记，打开 NoteEditorView（新建；同章已有笔记时编辑器就地改那条）。
+    @objc func openNoteEditor() {
+        (reader as? ReaderWebtoonViewController)?.stopAutoScroll()
+
+        let view = NoteEditorView(
+            mangaId: manga.identifier.description,
+            mangaTitle: manga.title,
+            chapterId: chapter.key,
+            chapterTitle: chapter.formattedTitle()
+        )
+        present(UIHostingController(rootView: view), animated: true)
     }
 
     @objc func openWebView() {

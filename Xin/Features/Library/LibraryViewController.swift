@@ -36,6 +36,34 @@ class LibraryViewController: OldMangaCollectionViewController {
         titleKey: "MANGA_UPDATES",
         sharesBackground: false
     )
+    // Yomu-style clock button, top left. Same circular iOS 26 style as the bell button.
+    private lazy var historyBarButton = makeBarButton(
+        systemName: "clock",
+        action: #selector(openHistory),
+        titleKey: "HISTORY",
+        sharesBackground: false
+    )
+
+    /// Yomu-style pink CTA under the empty library ("添加你的第一个来源").
+    /// 规格值：#FFE3E6 fill（红约 10% 透明）、#FF2D55 text（token）、高 52pt、左右边距 64pt。
+    private lazy var addSourceButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.setTitle(
+            NSLocalizedString("LIBRARY_ADD_FIRST_SOURCE", value: "添加你的第一个来源", comment: "Yomu-style empty library CTA"),
+            for: .normal
+        )
+        button.setTitleColor(YomuTheme.accentUIColor, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+        button.backgroundColor = UIColor(red: 1.000, green: 0.890, blue: 0.902, alpha: 1.000) // #FFE3E6
+        button.layer.cornerRadius = 26
+        button.clipsToBounds = true
+        button.addTarget(self, action: #selector(openAddSource), for: .touchUpInside)
+        button.isHidden = true
+        return button
+    }()
+
+    /// Stored so the search bar can be hidden while the library is empty and restored when it is not.
+    private var librarySearchController: UISearchController?
 
     private func makeBarButton(systemName: String? = nil, action: Selector?, titleKey: String, sharesBackground: Bool = true) -> UIBarButtonItem {
         let item = UIBarButtonItem(
@@ -123,6 +151,7 @@ class LibraryViewController: OldMangaCollectionViewController {
             ? NSLocalizedString("LIBRARY_SEARCH")
             : NSLocalizedString("CATEGORY_SEARCH")
         navigationItem.searchController = searchController
+        librarySearchController = searchController
 
         // navbar buttons
         updateMoreMenu()
@@ -216,8 +245,14 @@ class LibraryViewController: OldMangaCollectionViewController {
         }
 
         // empty text view
+        // Yomu 书库空态图标约 90pt（EmptyPageStackView 默认 48pt，只给书库页传大尺寸，
+        // 不改共享默认值，浏览页等其他空态仍用 48pt）。
+        emptyStackView.imagePointSize = 90
         emptyStackView.isHidden = true
         view.addSubview(emptyStackView)
+
+        // Yomu-style CTA under the empty state
+        view.addSubview(addSourceButton)
 
         // locked text view
         lockedStackView.isHidden = true
@@ -248,12 +283,19 @@ class LibraryViewController: OldMangaCollectionViewController {
 
         emptyStackView.translatesAutoresizingMaskIntoConstraints = false
         lockedStackView.translatesAutoresizingMaskIntoConstraints = false
+        addSourceButton.translatesAutoresizingMaskIntoConstraints = false
 
         NSLayoutConstraint.activate([
             emptyStackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             emptyStackView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
             lockedStackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            lockedStackView.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+            lockedStackView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            // Yomu: ~23pt from the subtitle to the top of the CTA
+            addSourceButton.topAnchor.constraint(equalTo: emptyStackView.bottomAnchor, constant: 20),
+            addSourceButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            addSourceButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 64),
+            addSourceButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -64),
+            addSourceButton.heightAnchor.constraint(equalToConstant: 52)
         ])
     }
 
@@ -555,7 +597,7 @@ extension LibraryViewController {
             }
             items.append(mangaUpdatesButton)
             navigationItem.rightBarButtonItems = items
-            navigationItem.leftBarButtonItem = nil
+            navigationItem.leftBarButtonItem = historyBarButton
             Task { @MainActor in
                 if await DownloadManager.shared.hasQueuedDownloads() {
                     let index = (navigationItem.rightBarButtonItems?.count ?? 1) - 1
@@ -619,17 +661,26 @@ extension LibraryViewController {
     // updates library empty message
     // should be called when category changes and when library loads initially
     func updateEmptyStack() {
-        emptyStackView.imageSystemName = "books.vertical.fill"
+        // Yomu-style outline books icon (three books, middle one with two lines).
+        // SF Symbols equivalent of the Yomu line icon; no Yomu artwork is used.
+        emptyStackView.imageSystemName = "books.vertical"
         emptyStackView.title = viewModel.currentCategory == nil
-            ? NSLocalizedString("LIBRARY_EMPTY")
+            ? NSLocalizedString("LIBRARY_EMPTY_YOMU", value: "你的书库是空的", comment: "Yomu-style empty library title")
             : NSLocalizedString("CATEGORY_EMPTY")
         emptyStackView.text = viewModel.actuallyEmpty
-            ? NSLocalizedString("LIBRARY_ADD_CONTENT")
+            ? NSLocalizedString("LIBRARY_EMPTY_YOMU_TEXT", value: "浏览源以查找漫画并将其添加到书库。", comment: "Yomu-style empty library subtitle")
             : NSLocalizedString("LIBRARY_ADJUST_FILTERS")
+        addSourceButton.isHidden = !shouldShowAddSourceButton
 
         navigationItem.searchController?.searchBar.placeholder = viewModel.currentCategory == nil
             ? NSLocalizedString("LIBRARY_SEARCH")
             : NSLocalizedString("CATEGORY_SEARCH")
+    }
+
+    /// Yomu CTA is only for the whole-library empty state, not a category/filter
+    /// empty state, and not while the library is locked.
+    private var shouldShowAddSourceButton: Bool {
+        !locked && viewModel.actuallyEmpty && viewModel.currentCategory == nil && !emptyStackView.isHidden
     }
 
     @objc func stopEditing() {
@@ -716,6 +767,29 @@ extension LibraryViewController {
         navigationController?.pushViewController(viewController, animated: true)
     }
 
+    @objc func openHistory() {
+        // same push pattern as openMangaUpdates: HistoryView is a SwiftUI page
+        // driven by a NavigationCoordinator, pushed onto the library nav stack
+        let path = NavigationCoordinator(rootViewController: self)
+        let viewController = UIHostingController(rootView: HistoryView().environmentObject(path))
+        navigationController?.pushViewController(viewController, animated: true)
+    }
+
+    @objc func openAddSource() {
+        // Yomu empty-state CTA: jump to the Browse tab and open the add-source sheet directly
+        guard let tabBarController else { return }
+        let browseIndex = tabBarController.viewControllers?.firstIndex(where: {
+            ($0 as? UINavigationController)?.viewControllers.first is BrowseViewController
+        }) ?? 1
+        tabBarController.selectedIndex = browseIndex
+        guard let nav = tabBarController.selectedViewController as? UINavigationController else { return }
+        nav.popToRootViewController(animated: false)
+        // present after the tab switch settles so the Browse VC is in the window hierarchy
+        DispatchQueue.main.async {
+            (nav.viewControllers.first as? BrowseViewController)?.openAddSourcePage()
+        }
+    }
+
     @objc func removeSelectedFromLibrary() {
         let inCategory = viewModel.isInRealCategory
         let selectedItems = collectionView.indexPathsForSelectedItems ?? []
@@ -786,6 +860,9 @@ extension LibraryViewController {
         if navigationItem.searchController?.searchBar.text?.isEmpty ?? true {
             emptyStackView.isHidden = !snapshot.itemIdentifiers.isEmpty
         }
+        addSourceButton.isHidden = !shouldShowAddSourceButton
+        // Yomu has no search bar on the empty library page; restore it once there is content
+        navigationItem.searchController = emptyStackView.isHidden ? librarySearchController : nil
         collectionView.isScrollEnabled = emptyStackView.isHidden && lockedStackView.isHidden
         collectionView.refreshControl = collectionView.isScrollEnabled ? refreshControl : nil
     }
