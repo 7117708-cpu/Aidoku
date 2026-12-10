@@ -159,7 +159,7 @@ struct SettingsTrackingView: View {
             }
         }
         .navigationTitle(NSLocalizedString("TRACKING"))
-        .scrollContentBackground(.hidden)
+        .scrollBackgroundHiddenPlease()
         .background(YomuTheme.groupedBackground)
         .sheet(isPresented: $showingCredentialsLogin) {
             credentialsLoginSheet
@@ -378,7 +378,7 @@ extension SettingsTrackingView {
 extension SettingsTrackingView {
     @ViewBuilder
     var credentialsLoginSheet: some View {
-        NavigationStack {
+        PlatformNavigationStack {
             Form {
                 Section {
                     TextField(NSLocalizedString("USERNAME"), text: $credentialsUsername)
@@ -396,7 +396,7 @@ extension SettingsTrackingView {
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
+            .scrollBackgroundHiddenPlease()
             .background(YomuTheme.groupedBackground)
             .navigationTitle(credentialsTracker?.name ?? "")
             .navigationBarTitleDisplayMode(.inline)

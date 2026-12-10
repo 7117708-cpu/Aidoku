@@ -179,7 +179,7 @@ final class MangaUpdatesTracker: CredentialsTracker {
             return try await operation()
         } catch MangaUpdatesApiError.unauthorized {
             needsRelogin = true
-            throw error
+            throw MangaUpdatesApiError.unauthorized
         }
     }
 }

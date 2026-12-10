@@ -123,7 +123,7 @@ extension SettingsView {
             }
         }
         .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
+        .scrollBackgroundHiddenPlease()
         .background(YomuTheme.groupedBackground)
         .overlay {
             if let searchResult, searchResult.sections.isEmpty {
